@@ -2,6 +2,7 @@
 // stars, ratings and sim lengths the user set are never overwritten. Unchanged records are skipped.
 import { state, bulk, saveSettings, type Coll } from './store';
 import { parseFlightReport, parseTrainingReport, detectReport } from './importEk';
+import { parseRosterLines, itemsToLines } from './rosterPdf';
 
 const FLIGHT_FIELDS = ['date', 'type', 'flt', 'reg', 'from', 'to', 'atd', 'ata', 'block', 'stick', 'tko', 'ldg', 'sdc', 'crew', 'role', 'src'] as const;
 const SIM_FIELDS = ['date', 'event', 'fleet', 'rank', 'category', 'footprint', 'device', 'result', 'status', 'trainer', 'src'] as const;
@@ -14,8 +15,9 @@ export interface ImportResult { kind: 'flights' | 'training' | 'roster'; added: 
 
 export async function importFile(file: File): Promise<ImportResult> {
   // iPhone Files can rename or retype downloads, so detect by content: xlsx starts with "PK", a roster file with "{"
-  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
   if (head[0] === 0x50 && head[1] === 0x4b) return importWorkbook(file);
+  if (String.fromCharCode(...head) === '%PDF-') return importRosterPdf(file);
   const text = (await file.text()).replace(/^\uFEFF/, '').trim();
   if (text.startsWith('{')) {
     let d: any;
@@ -91,22 +93,45 @@ function importTraining(rows: any[][]): ImportResult {
   return { kind: 'training', ...counts, extra: `${rep.sims.length} sims, ${rep.events.length} aircraft checks, ${rep.skipped} classroom skipped` };
 }
 
-/** Roster file made from the monthly roster: planned flights with block times. Replaces that month's plan. */
+/** Roster JSON file (format in CLAUDE.md). Replaces that month's plan. */
 export function importRoster(d: any): ImportResult {
   if (d?.app !== 'ek-logbook-roster' || !/^\d{4}-\d{2}$/.test(d.month) || !Array.isArray(d.flights)) throw new Error('Not a logbook roster file.');
+  return writeRoster(d.flights, date => date.startsWith(d.month));
+}
+
+/** The EK "My Roster" PDF straight from the portal. */
+export async function importRosterPdf(file: File): Promise<ImportResult> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pages: { str: string; x: number; y: number }[][] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    pages.push((tc.items as any[]).filter(it => 'str' in it).map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5] })));
+  }
+  const r = parseRosterLines(itemsToLines(pages));
+  if (!r.flights.length) throw new Error('No flights found in this roster.');
+  // the PDF covers start..end in local time; UTC dates can sit one day either side
+  const lo = new Date(Date.parse(r.start) - 864e5).toISOString().slice(0, 10), hi = new Date(Date.parse(r.end) + 864e5).toISOString().slice(0, 10);
+  const res = writeRoster(r.flights, date => date >= lo && date <= hi);
+  if (r.unknownAirports.length) res.extra = [res.extra, `check times for ${r.unknownAirports.join(', ')} (time zone unknown)`].filter(Boolean).join('. ');
+  return res;
+}
+
+function writeRoster(flights: any[], inScope: (date: string) => boolean): ImportResult {
   const counts = { added: 0, updated: 0, unchanged: 0 };
   const writes: W[] = [];
   const ids = new Set<string>();
-  for (const r of d.flights) {
+  for (const r of flights) {
     const flt = String(r.flt).padStart(4, '0');
     const id = `${r.date}_${flt}_${r.from}_${r.to}`;
     ids.add(id);
-    const data = { date: r.date, month: d.month, flt, from: r.from, to: r.to, std: r.std || '', sta: r.sta || '', block: +r.block || 0, type: r.type || '388' };
+    const data = { date: r.date, month: r.date.slice(0, 7), flt, from: r.from, to: r.to, std: r.std || '', sta: r.sta || '', block: +r.block || 0, type: r.type || '388' };
     upsert(writes, 'roster', id, data, state.roster[id], counts);
   }
-  // flights dropped from the new roster for this month are removed from the plan
+  // flights dropped from the new roster are removed from the plan
   let removed = 0;
-  for (const r of Object.values(state.roster)) if (r.month === d.month && !ids.has(r.id)) { writes.push({ c: 'roster', id: r.id, data: null }); removed++; }
+  for (const r of Object.values(state.roster)) if (inScope(r.date) && !ids.has(r.id)) { writes.push({ c: 'roster', id: r.id, data: null }); removed++; }
   bulk(writes);
   return { kind: 'roster', ...counts, extra: removed ? `${removed} removed` : undefined };
 }

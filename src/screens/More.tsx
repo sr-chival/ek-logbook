@@ -65,7 +65,7 @@ export function More() {
     <Page title="More">
       <div class="masonry">
         <div class="mcard"><Card title="Import">
-          <p class="muted">From the EK portal: the <b>CrewLog Flight Time Report</b> for flights, and the <b>Training record</b> for sims. Same button for both. Re-import whenever you like: duplicates merge and your notes are never touched.</p>
+          <p class="muted">EK roster PDF, CrewLog Flight Time Report, or Training record.</p>
           <ImportButton />
         </Card></div>
 

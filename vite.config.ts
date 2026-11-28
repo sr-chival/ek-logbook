@@ -22,7 +22,7 @@ export default defineConfig({
       },
       workbox: {
         // precache the whole app (including the lazily loaded xlsx reader) so it runs with no connection
-        globPatterns: ['**/*.{js,css,html,svg,png,json}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,json}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',
       },

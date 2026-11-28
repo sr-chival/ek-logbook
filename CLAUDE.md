@@ -45,8 +45,10 @@ and years, so keep the code easy to change and never break or lose existing data
 - The owner logs every flight by hand in the app. EK imports are the backup path and must merge, not duplicate
   (same id format, plus a +-1 day twin match for manual flights in `importer.ts`).
 
-## Monthly roster file (Claude makes this from the owner's roster screenshots)
-Research each flight's scheduled times, then give the owner a `roster-YYYY-MM.json` to import (More > Import):
+## Monthly roster
+The owner imports the EK "My Roster" PDF directly (More > Import). `lib/rosterPdf.ts` reads it with pdf.js,
+converts local times to UTC with `data/airportTz.json` (add missing EK airports there), and replaces the plan
+for the PDF's date range. Fallback if a PDF ever fails: Claude makes a `roster-YYYY-MM.json` in this format:
 ```json
 { "app": "ek-logbook-roster", "month": "2026-12",
   "flights": [ { "date": "2026-12-03", "flt": "412", "from": "DXB", "to": "SYD", "std": "02:15", "sta": "16:00", "block": 825, "type": "388" } ] }
