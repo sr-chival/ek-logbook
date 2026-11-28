@@ -51,7 +51,8 @@ Research each flight's scheduled times, then give the owner a `roster-YYYY-MM.js
 { "app": "ek-logbook-roster", "month": "2026-12",
   "flights": [ { "date": "2026-12-03", "flt": "412", "from": "DXB", "to": "SYD", "std": "02:15", "sta": "16:00", "block": 825, "type": "388" } ] }
 ```
-Times UTC, block in minutes, date = UTC departure date. Re-importing a month replaces that month's plan.
+Times UTC, block in minutes, date = UTC departure date (EK's own convention: EK231 leaving DXB 02:22 local on the 7th is dated the 6th).
+The EK roster PDF already has local dep/arr and block, so just convert local to UTC (mind DST). Save files in `rosters/` (gitignored). Re-importing a month replaces that month's plan.
 Planned flights show at the top of Flights with "Log"; Home shows month block actual / planned.
 
 ## Customisation built in
@@ -76,3 +77,5 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
 ## Privacy
 This repo is public. Never commit real exports, backups, names or screenshots with real data.
 The Firebase web config in `src/firebaseConfig.ts` is public by design; `firestore.rules` protects the data.
+
+- Copy rule from the owner: labels only, no explanatory sentences or derived numbers they didn't ask for.
