@@ -1,14 +1,15 @@
 // Registry of home screen cards and flight list fields. Users can show/hide/reorder these in More > Layout.
 // To add a card: add it here and render it in screens/Home.tsx.
 export const HOME_CARDS: Record<string, string> = {
-  totals: 'Total time and this month',
-  recent: 'Last 365 days (900 limit)',
+  totals: 'Total time',
+  recent: 'This month and 365 days',
+  next: 'Next flight',
   recency: 'RNCY',
-  typeRole: 'Time by type and role',
-  training: 'Sims and checks',
-  byYear: 'Block by year',
-  destinations: 'Top destinations',
   crew: 'Most flown with',
+  destinations: 'Destinations',
+  byYear: 'By year',
+  training: 'Sims',
+  typeRole: 'Type',
   tails: 'Tails',
 };
 export const DEFAULT_HOME_CARDS = Object.keys(HOME_CARDS);

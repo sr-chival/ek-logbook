@@ -9,7 +9,7 @@ import { auth, db } from './firebase';
 import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings, RosterFlight } from './types';
 import { DEFAULT_HOME_CARDS, DEFAULT_LIST_FIELDS } from './config';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: SCHEMA_VERSION,
@@ -113,8 +113,15 @@ if (auth) {
  * When the data shape changes, bump SCHEMA_VERSION and add a step here that upgrades old data in place.
  * Never delete user data in a migration. */
 function migrate(s: Settings) {
-  // v0 -> v1: nothing to convert yet, just stamp the version.
-  saveSettings({ schemaVersion: SCHEMA_VERSION, homeCards: s.homeCards });
+  const v = s.schemaVersion || 0;
+  const p: Partial<Settings> = { schemaVersion: SCHEMA_VERSION };
+  // v2: redesign. New home card order (keep what was hidden), old built-in themes replaced.
+  if (v < 2) {
+    const hidden = new Set((s.homeCards || []).filter(c => c.hidden).map(c => c.id));
+    p.homeCards = DEFAULT_HOME_CARDS.map(id => (hidden.has(id) ? { id, hidden: true } : { id }));
+    if (!['night', 'green', 'gold', 'light'].includes(s.theme) && !s.customThemes?.some(t => t.id === s.theme)) p.theme = 'night';
+  }
+  saveSettings(p);
 }
 
 /* ---------- writes ----------

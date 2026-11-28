@@ -16,12 +16,13 @@ export const TOKENS: Record<string, string> = {
   bad: 'Bad',
 };
 
+// Built-in themes all follow the same system; they only change the accent (and light/dark).
+const DARK = { bg: '#000000', card: '#1c1c1e', card2: '#2c2c2e', line: '#38383a', text: '#ffffff', mute: '#8e8e93', good: '#30d158', warn: '#ff9f0a', bad: '#ff453a', onacc: '#ffffff' };
 export const BUILTIN: Record<string, { name: string; vars: Record<string, string> }> = {
-  night: { name: 'Night', vars: { bg: '#0b1220', card: '#131c2e', card2: '#1a2540', line: '#24324f', text: '#e8edf6', mute: '#8a97b2', acc: '#d9b45a', onacc: '#1a1406', acc2: '#5aa9d9', good: '#4fc28a', warn: '#e5a13b', bad: '#e5574f' } },
-  cockpit: { name: 'Cockpit', vars: { bg: '#000000', card: '#0c0f0c', card2: '#141a14', line: '#1f2a1f', text: '#e9f5e9', mute: '#7f9a7f', acc: '#2fe07a', onacc: '#001a08', acc2: '#1fd3e0', good: '#2fe07a', warn: '#f5b21f', bad: '#ff4d4d' } },
-  red: { name: 'Red', vars: { bg: '#faf7f5', card: '#ffffff', card2: '#f3ecea', line: '#e6dcd9', text: '#1c1c1c', mute: '#7a706d', acc: '#c8102e', onacc: '#ffffff', acc2: '#a8894b', good: '#2e7d4f', warn: '#b07a12', bad: '#c8102e' } },
-  desert: { name: 'Desert', vars: { bg: '#f4ece0', card: '#fffaf2', card2: '#efe3d1', line: '#e0d0b8', text: '#2f2418', mute: '#8a7660', acc: '#b5642c', onacc: '#ffffff', acc2: '#2c7a8a', good: '#3c8a55', warn: '#c27a12', bad: '#b8352c' } },
-  paper: { name: 'Paper', vars: { bg: '#f6f3ea', card: '#fffdf7', card2: '#eef0e6', line: '#d9dccb', text: '#1d2b22', mute: '#6b7a6f', acc: '#1f5a3d', onacc: '#ffffff', acc2: '#8a2c2c', good: '#2e7d4f', warn: '#b07a12', bad: '#a8302a' } },
+  night: { name: 'Blue', vars: { ...DARK, acc: '#0a84ff', acc2: '#0a84ff' } },
+  green: { name: 'Green', vars: { ...DARK, acc: '#1ed760', acc2: '#1ed760', onacc: '#000000' } },
+  gold: { name: 'Gold', vars: { ...DARK, acc: '#ffcc00', acc2: '#ffcc00', onacc: '#000000' } },
+  light: { name: 'Light', vars: { bg: '#f2f2f7', card: '#ffffff', card2: '#e5e5ea', line: '#c6c6c8', text: '#000000', mute: '#8e8e93', acc: '#007aff', acc2: '#007aff', onacc: '#ffffff', good: '#34c759', warn: '#ff9500', bad: '#ff3b30' } },
 };
 
 export function themeVars(s: Settings, id = s.theme): Record<string, string> {

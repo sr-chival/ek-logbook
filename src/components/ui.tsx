@@ -1,21 +1,29 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { ChevronLeft } from 'lucide-preact';
 
 export function go(hash: string, replace = false) {
   if (replace) location.replace(hash); else location.hash = hash;
 }
 
-export function Page(p: { title: string; back?: string; actions?: ComponentChildren; children: ComponentChildren }) {
+export function Page(p: { title: string; back?: string; backLabel?: string; actions?: ComponentChildren; sub?: ComponentChildren; children: ComponentChildren }) {
   const goBack = () => (history.length > 1 ? history.back() : go(p.back!));
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => { const h = () => setScrolled(scrollY > 40); addEventListener('scroll', h, { passive: true }); return () => removeEventListener('scroll', h); }, []);
   return (
     <>
-      <header class="top">
-        {p.back ? <button class="iconbtn back" aria-label="Back" onClick={goBack}>‹</button> : null}
-        <h1>{p.title}</h1>
+      <header class={'top' + (scrolled ? ' scrolled' : '')}>
+        {p.back ? <button class="tbtn" aria-label="Back" onClick={goBack}><ChevronLeft size={24} strokeWidth={2.4} />{p.backLabel || ''}</button> : null}
+        <div class="mini">{p.title}</div>
+        <div class="spacer" />
         <SyncPill />
-        <div class="topact">{p.actions}</div>
+        {p.actions}
       </header>
-      <main>{p.children}</main>
+      <main>
+        <h1 class="title">{p.title}</h1>
+        {p.sub ? <div class="subtitle">{p.sub}</div> : null}
+        {p.children}
+      </main>
     </>
   );
 }

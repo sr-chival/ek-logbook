@@ -1,22 +1,29 @@
+import { ChevronRight } from 'lucide-preact';
 import { useStore } from '../lib/store';
 import { HOME_CARDS } from '../lib/config';
 import { computeStats, countBy, sortFlights, sum, sortByDate, recency } from '../lib/stats';
 import { buildTrips, tripsWith, visits } from '../lib/trips';
-import { hm, fmtDate, today, daysBetween, MON } from '../lib/time';
-import { Page, Card, Empty } from '../components/ui';
+import { hm, today, daysBetween, daysAgo, MON } from '../lib/time';
+import { Page, Empty } from '../components/ui';
 import { ImportButton } from '../components/ImportButton';
+import type { ComponentChildren } from 'preact';
 
 export function homeCards(saved: { id: string; hidden?: boolean }[]) {
-  // cards added in later versions show up at the end automatically
+  // cards added in later versions appear in their default position
   const known = saved.filter(c => HOME_CARDS[c.id]);
-  for (const id of Object.keys(HOME_CARDS)) if (!known.find(c => c.id === id)) known.push({ id });
+  Object.keys(HOME_CARDS).forEach((id, i) => { if (!known.find(c => c.id === id)) known.splice(Math.min(i, known.length), 0, { id }); });
   return known;
 }
 
-const Rank = (p: { rows: [string, number | string, string?][] }) => (
-  <div class="rank">{p.rows.map(([k, v, href]) => href
-    ? <a key={k} class="row" href={href}><span>{k}</span><span class="muted">{v}</span></a>
-    : <div key={k} class="row"><span>{k}</span><span class="muted">{v}</span></div>)}</div>
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const short = (iso: string) => `${DOW[new Date(iso + 'T00:00:00Z').getUTCDay()]} ${+iso.slice(8)} ${MON[+iso.slice(5, 7) - 1][0]}${MON[+iso.slice(5, 7) - 1].slice(1).toLowerCase()}`;
+const pct = (a: number, b: number) => `${Math.min(100, (a / Math.max(b, 1)) * 100)}%`;
+
+const Sect = (p: { title: string; right?: ComponentChildren }) => <div class="sect"><span>{p.title}</span>{p.right}</div>;
+const Rows = (p: { rows: [string, string | number, string?][] }) => (
+  <div class="group">{p.rows.map(([k, v, href]) => href
+    ? <a key={k} class="row" href={href}><span class="k">{k}</span><span class="v">{v}</span><ChevronRight class="chev" size={18} /></a>
+    : <div key={k} class="row"><span class="k">{k}</span><span class="v">{v}</span></div>)}</div>
 );
 
 export function Home() {
@@ -26,72 +33,75 @@ export function Home() {
   const sims = sortByDate(s.sims);
   const meId = s.settings.me?.id;
   if (!flights.length && !prior.length && !sims.length) {
-    return <Page title="Logbook"><Card><Empty>
-      <p><b>No flights yet.</b></p>
-      <p>Download the CrewLog Flight Time Report (and the Training record if you want sims) from the EK portal, then import them here.</p>
+    return <Page title="Logbook"><Empty>
+      <p>Import your EK Flight Time Report to start.</p>
       <ImportButton />
-    </Empty></Card></Page>;
+    </Empty></Page>;
   }
   const st = computeStats(flights, prior, sims, s.settings);
   const rn = recency(flights);
   const trips = buildTrips(flights, s.settings.base || 'DXB');
   const planned = sum(Object.values(s.roster).filter(r => r.month === st.month), r => r.block);
-  const pct = (a: number, b: number) => `${Math.min(100, (a / Math.max(b, 1)) * 100)}%`;
+  const norm = (x: string) => (x || '').replace(/\D/g, '').replace(/^0+/, '');
+  const next = Object.values(s.roster)
+    .filter(r => r.date >= daysAgo(3) && !s.flights[r.id] && !flights.some(f => norm(f.flt) === norm(r.flt) && f.from === r.from && f.to === r.to && Math.abs(Date.parse(f.date) - Date.parse(r.date)) <= 864e5))
+    .sort((a, b) => (a.date + a.std).localeCompare(b.date + b.std))[0];
+  const lim = st.d365stick > 850 * 60 ? 'bad' : st.d365stick > 800 * 60 ? 'warn' : '';
   const rnRow = (label: string, r: ReturnType<typeof recency>['d45']) => {
-    const left = r.until ? daysBetween(today(), r.until) : null;
-    const cls = !r.ok ? 'bad' : left! <= 10 ? 'warn' : 'good';
-    return <div class={'stat ' + cls}>
-      <span class="lbl">{label}</span>
-      <b>{Math.min(r.tko, r.ldg)} / {r.need}</b>
-      <span class="lbl">{r.ok ? `valid until ${fmtDate(r.until)} · ${left} days` : 'not current'}</span>
-    </div>;
+    const left = r.until ? daysBetween(today(), r.until) : -1;
+    const cls = !r.ok ? 'bad' : left <= 10 ? 'warn' : 'good';
+    return <div class="row"><span class={'dot ' + cls} /><span class="k">{label}</span><span class="v">{r.ok ? short(r.until!) : 'Lapsed'}</span></div>;
   };
-  const years = countBy(flights, f => f.date.slice(0, 4)).map(([y]) => y).sort();
+  const years = countBy(flights, f => f.date.slice(0, 4)).map(([y]) => y).sort().reverse();
   const yb = years.map(y => [y, sum(flights.filter(f => f.date.startsWith(y)), f => f.block)] as const);
   const maxY = Math.max(1, ...yb.map(x => x[1]));
 
-  const cards: Record<string, () => preact.JSX.Element> = {
-    totals: () => <Card class="hero">
-      <div><div class="lbl">Total time</div><div class="big">{hm(st.total)}</div>
-        <div class="lbl">{st.priorMin ? `${hm(st.priorMin)} prior + ${hm(st.block)} EK` : `${st.sectors} sectors · ${st.ldg} landings`}</div></div>
-      <div><div class="lbl">{MON[+st.month.slice(5) - 1]} {st.month.slice(0, 4)}</div>
-        <div class="big">{hm(st.monthBlock)}{planned ? <small> / {hm(planned)}</small> : null}</div>
-        {planned ? <div class="meter"><i style={{ width: pct(st.monthBlock, planned) }} /></div> : <div class="lbl">no roster loaded for this month</div>}
+  const cards: Record<string, () => preact.JSX.Element | null> = {
+    totals: () => <div class="hero"><div class="n">{hm(st.total)}</div><div class="l">Total time</div></div>,
+    recent: () => <>
+      <Sect title=" " />
+      <div class="group stat2">
+        <div><div class="lbl">{MON[+st.month.slice(5) - 1][0] + MON[+st.month.slice(5) - 1].slice(1).toLowerCase()}</div>
+          <div class="n">{hm(st.monthBlock)}{planned ? <small> / {hm(planned)}</small> : null}</div>
+          {planned ? <div class="meter"><i style={{ width: pct(st.monthBlock, planned) }} /></div> : null}</div>
+        <div><div class="lbl">365 days</div>
+          <div class="n">{hm(st.d365stick)}<small> / 900</small></div>
+          <div class={'meter ' + lim}><i style={{ width: pct(st.d365stick, 900 * 60) }} /></div></div>
       </div>
-    </Card>,
-    recent: () => <Card title="Last 365 days">
-      <div class="lbl">In-seat (stick) vs 900 limit</div>
-      <div class="big sm">{hm(st.d365stick)} <small>/ 900:00</small></div>
-      <div class={'meter ' + (st.d365stick > 850 * 60 ? 'bad' : st.d365stick > 800 * 60 ? 'warn' : '')}><i style={{ width: pct(st.d365stick, 900 * 60) }} /></div>
-      <div class="lbl">{hm(900 * 60 - st.d365stick)} left · block {hm(st.d365)}</div>
-    </Card>,
-    recency: () => <Card title="RNCY"><div class="grid">
-      {rnRow('45 days (1 T/O + 1 LDG)', rn.d45)}
-      {rnRow('90 days (3 T/O + 3 LDG)', rn.d90)}
-      <div class="stat"><span class="lbl">Last landing</span><b>{rn.lastLdg ? fmtDate(rn.lastLdg) : 'none'}</b></div>
-    </div></Card>,
-    typeRole: () => <Card title="Time by type and role"><table class="tbl">
-      <thead><tr><th>Type</th><th>Role</th><th>Block</th><th>Sectors</th><th>Ldg</th></tr></thead>
-      <tbody>{st.typeRole.map(r => <tr key={r.type + r.role}><td>{r.type}</td><td>{r.role}</td><td>{hm(r.block)}</td><td>{r.sectors || ''}</td><td>{r.ldg || ''}</td></tr>)}</tbody>
-    </table></Card>,
-    training: () => <Card title="Sims and checks" right={<a href="#/training">All ›</a>}><div class="grid">
-      <div class="stat"><span class="lbl">Sim sessions</span><b>{st.simCount}</b></div>
-      <div class="stat"><span class="lbl">Sim time</span><b>{hm(st.simMin)}</b></div>
-      <div class="stat"><span class="lbl">Last sim</span><b>{st.lastSim ? fmtDate(st.lastSim) : 'none'}</b></div>
-      <div class="stat"><span class="lbl">Checks</span><b>{Object.keys(s.events).length}</b></div>
-    </div></Card>,
-    byYear: () => <Card title="Block by year" class="bars">
-      {yb.map(([y, m]) => <div key={y} class="row"><span>{y}</span><div class="bar" style={{ width: `${(m / maxY) * 100}%` }} /><span>{hm(m)}</span></div>)}
-    </Card>,
-    destinations: () => <Card title="Top destinations" right={<span class="lbl">visits</span>}><Rank rows={Object.entries(visits(trips)).sort((a, b) => b[1] - a[1]).slice(0, 8)} /></Card>,
-    crew: () => <Card title="Most flown with" right={<span class="lbl">trips</span>}><Rank rows={Object.entries(tripsWith(trips, meId)).sort((a, b) => b[1] - a[1]).slice(0, 8)
-      .map(([id, n]) => [s.pilots[id]?.name || id, n, '#/pilot/' + id])} /></Card>,
-    tails: () => <Card title="Tails"><Rank rows={countBy(flights, f => f.reg).slice(0, 8)} /></Card>,
+    </>,
+    next: () => next ? <>
+      <Sect title="Next flight" />
+      <div class="group"><div class="next">
+        <div class="k" style={{ flex: 1 }}><div class="route">{next.from} → {next.to}</div>
+          <div class="when">EK{+next.flt} · {short(next.date)} · {next.std}z</div></div>
+        <a class="btn-pill" href={'#/edit-flight/r:' + encodeURIComponent(next.id)}>Log</a>
+      </div></div>
+    </> : null,
+    recency: () => <>
+      <Sect title="RNCY" />
+      <div class="group">
+        {rnRow('45 days', rn.d45)}
+        {rnRow('90 days', rn.d90)}
+        <div class="row"><span class="dot" style={{ visibility: 'hidden' }} /><span class="k">Last landing</span><span class="v">{rn.lastLdg ? short(rn.lastLdg) : 'None'}</span></div>
+      </div>
+    </>,
+    crew: () => <><Sect title="Most flown with" right={<a href="#/pilots">All</a>} />
+      <Rows rows={Object.entries(tripsWith(trips, meId)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => [s.pilots[id]?.name || id, n, '#/pilot/' + id])} /></>,
+    destinations: () => <><Sect title="Destinations" />
+      <Rows rows={Object.entries(visits(trips)).sort((a, b) => b[1] - a[1]).slice(0, 5)} /></>,
+    byYear: () => <><Sect title="By year" />
+      <div class="group bars">{yb.map(([y, m]) => <div key={y} class="row"><span class="yr">{y}</span><span class="bar"><i style={{ width: pct(m, maxY) }} /></span><span class="v">{hm(m)}</span></div>)}</div></>,
+    training: () => sims.length ? <><Sect title="Sims" right={<a href="#/training">All</a>} />
+      <Rows rows={[['Sessions', st.simCount], ['Last', st.lastSim ? short(st.lastSim) : 'None']]} /></> : null,
+    typeRole: () => <><Sect title="Type" />
+      <Rows rows={st.typeRole.map(r => [`${r.type} ${r.role}`, hm(r.block)])} /></>,
+    tails: () => <><Sect title="Tails" /><Rows rows={countBy(flights, f => f.reg).slice(0, 5)} /></>,
   };
   const visible = homeCards(s.settings.homeCards).filter(c => !c.hidden && cards[c.id]);
   return (
-    <Page title="Logbook" actions={<a class="btn sm" href="#/layout">Edit</a>}>
-      <div class="masonry">{visible.map(c => <div key={c.id} class={'mcard ' + (c.id === 'totals' ? 'wide' : '')}>{cards[c.id]()}</div>)}</div>
+    <Page title="Logbook" actions={<a class="tbtn bold" href="#/edit-flight/new">Log</a>}>
+      {visible.map(c => <div key={c.id}>{cards[c.id]()}</div>)}
+      <div class="sect" style={{ justifyContent: 'center', marginTop: '28px' }}><a href="#/layout">Edit home</a></div>
     </Page>
   );
 }

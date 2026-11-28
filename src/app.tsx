@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { House, Plane, GraduationCap, Users, Ellipsis } from 'lucide-preact';
 import { useStore } from './lib/store';
 import { applyTheme, themeVars } from './lib/themes';
 import { configured } from './lib/firebase';
@@ -24,8 +25,8 @@ const parse = () => {
 };
 
 const TABS = [
-  ['', 'home', 'Home', '◉'], ['flights', 'flights', 'Flights', '✈'], ['training', 'training', 'Training', '◎'],
-  ['pilots', 'pilots', 'Pilots', '☺'], ['more', 'more', 'More', '⋯'],
+  ['', 'home', 'Home', House], ['flights', 'flights', 'Flights', Plane], ['training', 'training', 'Training', GraduationCap],
+  ['pilots', 'pilots', 'Pilots', Users], ['more', 'more', 'More', Ellipsis],
 ] as const;
 const TAB_OF: Record<string, string> = {
   '': 'home', flights: 'flights', flight: 'flights', 'edit-flight': 'flights', training: 'training', sim: 'training', 'edit-sim': 'training',
@@ -67,7 +68,7 @@ export function App() {
   return (
     <div class="shell">
       <nav class="tabs">
-        {TABS.map(([h, k, l, i]) => <a key={k} href={'#/' + h} class={tab === k ? 'on' : ''}><span class="ti">{i}</span>{l}</a>)}
+        {TABS.map(([h, k, l, Icon]) => <a key={k} href={'#/' + h} aria-label={l} class={tab === k ? 'on' : ''}><Icon size={26} strokeWidth={tab === k ? 2.4 : 2} /></a>)}
       </nav>
       <div class="content">{s.loaded ? screen : <main class="center muted">Loading logbook…</main>}</div>
       <UpdateBanner />
