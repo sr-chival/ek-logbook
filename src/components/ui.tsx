@@ -150,3 +150,19 @@ export function day(iso?: string) {
   const y = iso.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? ' ' + iso.slice(0, 4) : '';
   return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MONS[d.getUTCMonth()]}${y}`;
 }
+
+/** 24 hour time as text: type 0230 or 2:30, shows 02:30. Avoids the phone's AM/PM time picker. */
+export function TimeInput(p: { value: string; onChange: (v: string) => void }) {
+  // while typing: 2315 -> 23:15. On leaving the field: 915 -> 09:15, 9 -> 09:00.
+  const typing = (raw: string) => { const d = raw.replace(/\D/g, '').slice(0, 4); return d.length <= 2 ? d : d.slice(0, 2) + ':' + d.slice(2); };
+  const finish = (raw: string) => {
+    const d = raw.replace(/\D/g, '').slice(0, 4);
+    if (!d) return '';
+    const full = d.length <= 2 ? d.padStart(2, '0') + '00' : d.padStart(4, '0');
+    return full.slice(0, 2) + ':' + full.slice(2);
+  };
+  const valid = (t: string) => { const m = t.match(/^(\d{2}):(\d{2})$/); return !!m && +m[1] < 24 && +m[2] < 60; };
+  return <input class="v" inputMode="numeric" placeholder="--:--" value={p.value} maxLength={5}
+    onInput={e => { const el = e.target as HTMLInputElement; const t = typing(el.value); el.value = t; if (valid(t)) p.onChange(t); }}
+    onBlur={e => { const el = e.target as HTMLInputElement; const t = finish(el.value); if (valid(t) || t === '') { el.value = t; p.onChange(t); } else el.value = p.value; }} />;
+}

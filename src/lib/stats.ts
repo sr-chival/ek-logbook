@@ -73,5 +73,12 @@ export function computeStats(flights: Flight[], prior: Prior[], sims: Sim[], s: 
   };
 }
 
-/** ULR: set by me when logging; old flights count as ULR from 16:00 block. */
-export const isUlr = (f: Flight) => f.ulr ?? f.block >= 16 * 60;
+/** Crew complement: 4+ pilots = ULR, 3 = 3 pilot, 2 = turnaround or layover. */
+export type CrewType = 'ULR' | '3P' | 'Turn' | 'Layover';
+export function crewType(f: Flight, turns: Set<string>): CrewType {
+  const n = (f.crew || []).length;
+  if (n >= 4) return 'ULR';
+  if (n === 3) return '3P';
+  return turns.has(f.id) ? 'Turn' : 'Layover';
+}
+export const CREW_LABEL: Record<CrewType, string> = { ULR: 'ULR', '3P': '3 pilot', Turn: 'Turnaround', Layover: 'Layover' };

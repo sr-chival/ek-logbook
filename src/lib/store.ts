@@ -8,6 +8,7 @@ import {
 import { auth, db } from './firebase';
 import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings, RosterFlight } from './types';
 import { DEFAULT_HOME_CARDS, DEFAULT_LIST_FIELDS } from './config';
+import { cleanName } from './importEk';
 
 export const SCHEMA_VERSION = 2;
 
@@ -82,6 +83,9 @@ function start(uid: string) {
     unsubs.push(onSnapshot(collection(db!, 'users', uid, c), { includeMetadataChanges: true }, snap => {
       const map: Record<string, any> = {};
       snap.forEach(d => { map[d.id] = { ...d.data(), id: d.id }; });
+      // tidy names from older imports (e.g. "- Woo Chang Wee")
+      if (c === 'pilots') for (const x of Object.values(map)) if (x.name) x.name = cleanName(x.name);
+      if (c === 'flights') for (const x of Object.values(map)) for (const m of x.crew || []) m.name = cleanName(m.name);
       meta[c] = { pending: snap.metadata.hasPendingWrites, cache: snap.metadata.fromCache, loaded: true };
       state = { ...state, [c]: map };
       updateMeta();

@@ -3,8 +3,8 @@ import { Plus } from 'lucide-preact';
 import { useStore, patch, remove } from '../lib/store';
 import { hm, toMin, today, MON } from '../lib/time';
 import { myPos } from '../lib/trips';
-import { sortFlights, isUlr } from '../lib/stats';
-import { Page, Empty, go, toast } from '../components/ui';
+import { sortFlights } from '../lib/stats';
+import { Page, Empty, go, toast, TimeInput } from '../components/ui';
 import type { CrewMember, Flight } from '../lib/types';
 
 type Pos = 'op' | 'aug';
@@ -41,7 +41,7 @@ export function FlightEdit(p: { id: string }) {
       date: f?.date || roster?.date || today(), flt: f?.flt ? String(+f.flt || f.flt) : roster ? String(+roster.flt) : '', type: f?.type || roster?.type || '388', reg: f?.reg || '',
       from: f?.from || roster?.from || 'DXB', to: f?.to || roster?.to || '', atd: f?.atd || roster?.std || '', ata: f?.ata || roster?.sta || '',
       block: hm(f?.block ?? roster?.block ?? 0), stick: hm(f?.stick ?? roster?.block ?? 0), stickTouched: !!f && f.stick !== f.block,
-      tko: !!f?.tko, ldg: !!f?.ldg, ulr: f ? isUlr(f) : (roster?.block || 0) >= 16 * 60, role: f?.role || me?.rank || 'FO', seat, rows,
+      tko: !!f?.tko, ldg: !!f?.ldg, role: f?.role || me?.rank || 'FO', seat, rows,
     };
   });
   if (!isNew && !existing) return <Page title="Flight" back="#/flights"><Empty>Not found</Empty></Page>;
@@ -94,7 +94,7 @@ export function FlightEdit(p: { id: string }) {
     }
     patch('flights', id, {
       date: v.date, flt, type: v.type.trim(), reg: v.reg.trim().toUpperCase(), from, to, atd: v.atd, ata: v.ata,
-      block: toMin(v.block), stick: toMin(v.stick), tko: v.tko, ldg: v.ldg, ulr: v.ulr, role: v.role.trim().toUpperCase(), crew,
+      block: toMin(v.block), stick: toMin(v.stick), tko: v.tko, ldg: v.ldg, role: v.role.trim().toUpperCase(), crew,
       ...(isNew ? { src: 'manual', sdc: [] } : {}),
     });
     for (const c of crew) if (c.id !== me?.id && !s.pilots[c.id]) patch('pilots', c.id, { id: c.id, name: c.name, rank: c.rank });
@@ -117,8 +117,8 @@ export function FlightEdit(p: { id: string }) {
 
       <div class="sect"><span>Times UTC</span></div>
       <div class="group">
-        <label class="row"><span class="k">Off blocks</span><input class="v" type="time" value={v.atd} onInput={val('atd')} /></label>
-        <label class="row"><span class="k">On blocks</span><input class="v" type="time" value={v.ata} onInput={val('ata')} /></label>
+        <label class="row"><span class="k">Off blocks</span><TimeInput value={v.atd} onChange={t => set({ atd: t })} /></label>
+        <label class="row"><span class="k">On blocks</span><TimeInput value={v.ata} onChange={t => set({ ata: t })} /></label>
         <label class="row"><span class="k">Block</span><input class="v" value={v.block} onInput={val('block')} inputMode="numeric" /></label>
         <label class="row"><span class="k">Stick</span><input class="v" value={v.stick} onInput={e => set({ stick: (e.target as HTMLInputElement).value, stickTouched: true })} inputMode="numeric" /></label>
       </div>
@@ -148,7 +148,6 @@ export function FlightEdit(p: { id: string }) {
 
       <div style={{ height: "24px" }} />
       <div class="group">
-        <label class="row"><span class="k">ULR</span><input type="checkbox" class="switch" checked={v.ulr} onChange={e => set({ ulr: (e.target as HTMLInputElement).checked })} /></label>
         <label class="row"><span class="k">Take off</span><input type="checkbox" class="switch" checked={v.tko} onChange={e => set({ tko: (e.target as HTMLInputElement).checked })} /></label>
         <label class="row"><span class="k">Landing</span><input type="checkbox" class="switch" checked={v.ldg} onChange={e => set({ ldg: (e.target as HTMLInputElement).checked })} /></label>
       </div>

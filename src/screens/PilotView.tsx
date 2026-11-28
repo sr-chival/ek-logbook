@@ -3,12 +3,11 @@ import { hm } from '../lib/time';
 import { sortFlights, sortByDate, sum } from '../lib/stats';
 import { Page, AutoText, TagInput, Stars, Empty, Sect, Group, Row, day } from '../components/ui';
 import { buildTrips, pairedWith } from '../lib/trips';
-import { useRatingsShown, useLongPress } from '../lib/privacy';
+import { useRatingsShown } from '../lib/privacy';
 
 export function PilotView(p: { id: string }) {
   const s = useStore();
   const shown = useRatingsShown();
-  const lp = useLongPress();
   const pl = s.pilots[p.id];
   if (!pl) return <Page title="Pilot" back="#/pilots"><Empty>Pilot not found</Empty></Page>;
   const meId = s.settings.me?.id;
@@ -19,7 +18,7 @@ export function PilotView(p: { id: string }) {
   const sims = sortByDate(s.sims).filter(x => x.trainer?.id === p.id);
   const checks = sortByDate(s.events).filter(x => x.trainer?.id === p.id);
   return (
-    <Page title={pl.name} titleProps={lp} sub={[pl.grade || pl.rank, pl.id].filter(Boolean).join(' · ')} back="#/pilots">
+    <Page title={pl.name} sub={[pl.grade || pl.rank, pl.id.startsWith('x-') ? '' : pl.id].filter(Boolean).join(' · ')} back="#/pilots" actions={<a class="tbtn" href={'#/pilot-edit/' + pl.id}>Edit</a>}>
       <div class="cols">
         <div>
           <Group class="stat2">

@@ -5,7 +5,8 @@ import { pairedWith } from '../lib/trips';
 import { hm, MON, daysAgo } from '../lib/time';
 import { SlidersHorizontal, Check } from 'lucide-preact';
 import { Page, Empty, Sect, Group, Row, day, go } from '../components/ui';
-import { isUlr } from '../lib/stats';
+import { crewType } from '../lib/stats';
+import { buildTrips, turnarounds } from '../lib/trips';
 import TZ from '../data/airportTz.json';
 
 const AIRPORTS = new Set(Object.keys(TZ as Record<string, string>));
@@ -13,7 +14,7 @@ import type { Flight } from '../lib/types';
 
 // remembered while the app is open, so coming back from a flight keeps your search
 const mem = { q: '', year: 'all', filter: 'all' };
-const FILTERS: [string, string][] = [['all', 'All flights'], ['ldg', 'My landings'], ['ulr', 'ULR'], ['note', 'With notes'], ['star', 'Starred']];
+const FILTERS: [string, string][] = [['all', 'All flights'], ['ldg', 'My landings'], ['ULR', 'ULR'], ['3P', '3 pilot'], ['Turn', 'Turnarounds'], ['Layover', 'Layovers'], ['note', 'With notes'], ['star', 'Starred']];
 const mon = (k: string) => MON[+k.slice(5, 7) - 1][0] + MON[+k.slice(5, 7) - 1].slice(1).toLowerCase();
 
 export function Flights() {
@@ -33,7 +34,10 @@ export function Flights() {
   if (filter === 'ldg') fs = fs.filter(f => f.ldg);
   if (filter === 'note') fs = fs.filter(f => f.note);
   if (filter === 'star') fs = fs.filter(f => f.star);
-  if (filter === 'ulr') fs = fs.filter(isUlr);
+  const trips = buildTrips(all, s.settings.base || 'DXB');
+  const turns = turnarounds(trips);
+  const ct = (f: Flight) => crewType(f, turns);
+  if (['ULR', '3P', 'Turn', 'Layover'].includes(filter)) fs = fs.filter(f => ct(f) === filter);
   // every word must match: "ek7" or "7" = that exact flight number, "jed" = that airport exactly, anything else = text search
   if (ql) {
     const words = ql.split(/\s+/).filter(w => w !== 'ek');
@@ -97,7 +101,7 @@ export function Flights() {
           <Group>{g.map(f => (
             <Row key={f.id} href={'#/flight/' + encodeURIComponent(f.id)}
               left={f.ldg ? <span class="dot acc" title="Landing" /> : <span class="dot" style={{ visibility: 'hidden' }} />}
-              k={<>{f.from} → {f.to}{f.star ? <span class="acc"> ★</span> : null}{isUlr(f) ? <span class="pill" style={{ marginLeft: '8px' }}>ULR</span> : null}</>} s={sub(f)}
+              k={<>{f.from} → {f.to}{f.star ? <span class="acc"> ★</span> : null}{ct(f) !== 'Layover' ? <span class="pill" style={{ marginLeft: '8px' }}>{ct(f) === 'Turn' ? 'Turn' : ct(f)}</span> : null}</>} s={sub(f)}
               v={<span style={{ color: 'var(--text)' }}>{hm(f.block)}</span>} />))}
           </Group>
         </div>

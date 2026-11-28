@@ -120,5 +120,6 @@ export interface Settings {
   me?: { id: string; name: string; rank: string };
   typeNames: Record<string, string>;
   base: string;            // home base, trips start and end here
+  showRatings?: boolean;   // pilot ratings visible (off by default)
   updatedAt?: number;
 }

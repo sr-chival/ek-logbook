@@ -63,3 +63,16 @@ export function visits(trips: Trip[]): Record<string, number> {
   for (const t of trips) for (const a of t.dests) out[a] = (out[a] || 0) + 1;
   return out;
 }
+
+const depMs = (f: Flight) => Date.parse(`${f.date}T${f.atd || '00:00'}:00Z`);
+/** Flight ids that are part of a turnaround: out and back with under 6 hours on the ground. */
+export function turnarounds(trips: Trip[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of trips) {
+    const legs = t.flights.filter(f => f.from !== f.to);
+    if (legs.length !== 2 || legs[0].to !== legs[1].from) continue;
+    const ground = depMs(legs[1]) - (depMs(legs[0]) + legs[0].block * 60000);
+    if (ground >= 0 && ground < 6 * 3600000) t.flights.forEach(f => out.add(f.id));
+  }
+  return out;
+}

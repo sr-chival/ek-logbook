@@ -135,7 +135,7 @@ await A.goto(URL + '#/flights'); await A.waitForTimeout(600);
 await shot(A, 'phone-flights-roster');
 await A.locator('main button.row').first().click(); await A.waitForTimeout(500);
 await A.locator('.row .seg').first().getByText('Aug').click();
-await A.fill('input[type=time] >> nth=0', '02:30'); await A.fill('input[type=time] >> nth=1', '16:10');
+await A.locator('label.row', { hasText: 'Off blocks' }).locator('input').fill('0230'); await A.locator('label.row', { hasText: 'On blocks' }).locator('input').fill('1610');
 await A.locator('.crewname').nth(0).fill('Test Captain');
 await A.getByText('Add pilot').click(); await A.locator('.crewname').nth(1).fill('Other Captain');
 await A.getByText('Add pilot').click(); await A.locator('.crewname').nth(2).fill('Other FO');

@@ -1,18 +1,19 @@
 import { useState } from 'preact/hooks';
+import { SlidersHorizontal, Check } from 'lucide-preact';
 import { useStore } from '../lib/store';
-import { Page, Chips, Empty, Group, Row, day } from '../components/ui';
+import { Page, Empty, Group, Row, Sect, day } from '../components/ui';
 import { buildTrips, tripsWith } from '../lib/trips';
-import { useRatingsShown, useLongPress, starText } from '../lib/privacy';
+import { useRatingsShown, starText } from '../lib/privacy';
 
-const mem = { q: '', sort: 'count' };
-
+const mem = { q: '', sort: 'count', show: 'all' };
 export function Pilots() {
   const s = useStore();
   const shown = useRatingsShown();
-  const lp = useLongPress();
   const [q, setQ] = useState(mem.q);
   const [sort, setSort] = useState(mem.sort);
-  Object.assign(mem, { q, sort });
+  const [show, setShow] = useState(mem.show);
+  const [open, setOpen] = useState(false);
+  Object.assign(mem, { q, sort, show });
 
   const agg: Record<string, { n: number; last: string }> = {};
   const bump = (id: string, d: string) => { const a = agg[id] || (agg[id] = { n: 0, last: '' }); a.n++; if (d > a.last) a.last = d; };
@@ -26,18 +27,38 @@ export function Pilots() {
   const ql = q.toLowerCase().trim();
   let ps = Object.values(s.pilots).filter(p => p.id !== s.settings.me?.id).map(p => ({ ...p, ...(agg[p.id] || { n: 0, last: '' }) }));
   if (ql) ps = ps.filter(p => [p.name, p.id, p.note, p.grade, ...(p.tags || [])].join(' ').toLowerCase().includes(ql));
-  if (sort === 'notes') ps = ps.filter(p => p.note);
-  if (sort === 'trainers') ps = ps.filter(p => p.grade);
-  if (sort === 'rated' && shown) ps = ps.filter(p => p.rating).sort((a, b) => (b.rating || 0) - (a.rating || 0) || b.n - a.n);
-  else if (sort === 'name') ps.sort((a, b) => a.name.localeCompare(b.name));
-  else if (sort === 'recent') ps.sort((a, b) => b.last.localeCompare(a.last));
-  else ps.sort((a, b) => b.n - a.n || b.last.localeCompare(a.last));
+  if (show === 'notes') ps = ps.filter(p => p.note);
+  if (show === 'trainers') ps = ps.filter(p => p.grade);
+  if (show === 'rated' && shown) ps = ps.filter(p => p.rating);
+  const srt = !shown && sort.startsWith('rate') ? 'count' : sort;
+  const cmp: Record<string, (a: typeof ps[number], b: typeof ps[number]) => number> = {
+    count: (a, b) => b.n - a.n || b.last.localeCompare(a.last),
+    recent: (a, b) => b.last.localeCompare(a.last),
+    az: (a, b) => a.name.localeCompare(b.name),
+    za: (a, b) => b.name.localeCompare(a.name),
+    rateHi: (a, b) => (b.rating || 0) - (a.rating || 0) || a.name.localeCompare(b.name),
+    rateLo: (a, b) => (a.rating || 99) - (b.rating || 99) || a.name.localeCompare(b.name),
+  };
+  ps.sort(cmp[srt] || cmp.count);
+  const SORTS: [string, string][] = [['count', 'Most flown'], ['recent', 'Recent'], ['az', 'A to Z'], ['za', 'Z to A'], ...(shown ? [['rateHi', 'Rating high to low'], ['rateLo', 'Rating low to high']] as [string, string][] : [])];
+  const SHOWS: [string, string][] = [['all', 'All pilots'], ['trainers', 'Instructors'], ['notes', 'With notes'], ...(shown ? [['rated', 'Rated']] as [string, string][] : [])];
+  const active = (srt !== 'count' ? 1 : 0) + (show !== 'all' ? 1 : 0);
 
+  const tick = (on: boolean) => (on ? <Check size={20} class="acc" /> : null);
   return (
-    <Page title="Pilots" titleProps={lp}>
-      <input type="search" class="search" placeholder="Search" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
-      <Chips options={[['count', 'Most flown'], ['recent', 'Recent'], ['name', 'A to Z'], ['trainers', 'Instructors'], ['notes', 'Notes'], ...(shown ? [['rated', 'Rated'] as [string, string]] : [])]} value={sort} onChange={setSort} />
-      {!ps.length ? <Empty>No pilots</Empty> : <Group>{ps.slice(0, 300).map(p => (
+    <Page title="Pilots" actions={<a class="tbtn bold" href="#/pilot-edit/new">Add</a>}>
+      <div class="searchbar">
+        <input type="search" placeholder="Search name, staff no." value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
+        <button class="fbtn" onClick={() => setOpen(!open)}><SlidersHorizontal size={18} />{active ? <span class="count">{active}</span> : null}</button>
+      </div>
+      {open ? <>
+        <Sect title="Sort" />
+        <Group>{SORTS.map(([k, l]) => <Row key={k} k={l} onClick={() => setSort(k)} right={tick(srt === k)} />)}</Group>
+        <Sect title="Show" />
+        <Group>{SHOWS.map(([k, l]) => <Row key={k} k={l} onClick={() => setShow(k)} right={tick(show === k)} />)}</Group>
+        <div class="sect" style={{ justifyContent: 'center' }}><button onClick={() => { setSort('count'); setShow('all'); setOpen(false); }}>{active ? 'Clear' : 'Done'}</button></div>
+      </> : null}
+      {!ps.length ? <Empty>No pilots</Empty> : <Group>{ps.slice(0, 400).map(p => (
         <Row key={p.id} href={'#/pilot/' + p.id}
           k={<>{p.name}{shown && p.rating ? <span class="rate"> {starText(p.rating)}</span> : null}</>}
           s={shown && p.note ? p.note.split('\n')[0] : [p.grade || p.rank, p.last ? day(p.last) : ''].filter(Boolean).join(' · ')}

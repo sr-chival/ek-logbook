@@ -13,6 +13,7 @@ import { SimView } from './screens/SimView';
 import { SimEdit } from './screens/SimEdit';
 import { Pilots } from './screens/Pilots';
 import { PilotView } from './screens/PilotView';
+import { PilotEdit } from './screens/PilotEdit';
 import { More } from './screens/More';
 import { PriorEdit } from './screens/PriorEdit';
 import { ThemeEditor } from './screens/ThemeEditor';
@@ -30,7 +31,7 @@ const TABS = [
 ] as const;
 const TAB_OF: Record<string, string> = {
   '': 'home', flights: 'flights', flight: 'flights', 'edit-flight': 'flights', training: 'training', sim: 'training', 'edit-sim': 'training',
-  pilots: 'pilots', pilot: 'pilots', more: 'more', prior: 'more', theme: 'more', layout: 'more',
+  pilots: 'pilots', pilot: 'pilots', 'pilot-edit': 'pilots', more: 'more', prior: 'more', theme: 'more', layout: 'more',
 };
 
 export function App() {
@@ -57,6 +58,7 @@ export function App() {
       case 'edit-sim': return <SimEdit id={a} />;
       case 'pilots': return <Pilots />;
       case 'pilot': return <PilotView id={a} />;
+      case 'pilot-edit': return <PilotEdit id={a} />;
       case 'more': return <More />;
       case 'prior': return <PriorEdit id={a} />;
       case 'theme': return <ThemeEditor id={a} />;

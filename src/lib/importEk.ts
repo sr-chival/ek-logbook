@@ -6,13 +6,14 @@ type Row = (string | number | null | undefined)[];
 const str = (v: unknown) => (v == null ? '' : String(v).trim());
 const splitCamel = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').trim();
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+export const cleanName = (s: string) => s.replace(/^[^\p{L}]+/u, '').trim();
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function parseCrew(s: string): CrewMember[] {
   const out: CrewMember[] = [];
   const re = /([^,(]+)\((\d+)-([A-Z0-9]+)\)/g;
   let m;
-  while ((m = re.exec(s || ''))) out.push({ name: splitCamel(m[1].trim()), id: m[2], rank: m[3] });
+  while ((m = re.exec(s || ''))) out.push({ name: cleanName(splitCamel(m[1].trim())), id: m[2], rank: m[3] });
   return out;
 }
 
