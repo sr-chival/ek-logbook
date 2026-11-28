@@ -1,12 +1,10 @@
 import { useStore } from '../lib/store';
 import { HOME_CARDS } from '../lib/config';
-import { computeStats, countBy, sortFlights, sum, others, sortByDate } from '../lib/stats';
-import { hm, fmtDate, today, daysBetween } from '../lib/time';
+import { computeStats, countBy, sortFlights, sum, sortByDate, recency } from '../lib/stats';
+import { buildTrips, tripsWith, visits } from '../lib/trips';
+import { hm, fmtDate, today, daysBetween, MON } from '../lib/time';
 import { Page, Card, Empty } from '../components/ui';
 import { ImportButton } from '../components/ImportButton';
-import SDC from '../data/sdc.json';
-
-const sdc = SDC as Record<string, string>;
 
 export function homeCards(saved: { id: string; hidden?: boolean }[]) {
   // cards added in later versions show up at the end automatically
@@ -35,8 +33,19 @@ export function Home() {
     </Empty></Card></Page>;
   }
   const st = computeStats(flights, prior, sims, s.settings);
-  const left = st.lapse ? daysBetween(today(), st.lapse) : null;
-  const rc = st.ldg90 >= 3 ? (left! <= 14 ? 'warn' : 'good') : 'bad';
+  const rn = recency(flights);
+  const trips = buildTrips(flights, s.settings.base || 'DXB');
+  const planned = sum(Object.values(s.roster).filter(r => r.month === st.month), r => r.block);
+  const pct = (a: number, b: number) => `${Math.min(100, (a / Math.max(b, 1)) * 100)}%`;
+  const rnRow = (label: string, r: ReturnType<typeof recency>['d45']) => {
+    const left = r.until ? daysBetween(today(), r.until) : null;
+    const cls = !r.ok ? 'bad' : left! <= 10 ? 'warn' : 'good';
+    return <div class={'stat ' + cls}>
+      <span class="lbl">{label}</span>
+      <b>{Math.min(r.tko, r.ldg)} / {r.need}</b>
+      <span class="lbl">{r.ok ? `valid until ${fmtDate(r.until)} · ${left} days` : 'not current'}</span>
+    </div>;
+  };
   const years = countBy(flights, f => f.date.slice(0, 4)).map(([y]) => y).sort();
   const yb = years.map(y => [y, sum(flights.filter(f => f.date.startsWith(y)), f => f.block)] as const);
   const maxY = Math.max(1, ...yb.map(x => x[1]));
@@ -44,19 +53,22 @@ export function Home() {
   const cards: Record<string, () => preact.JSX.Element> = {
     totals: () => <Card class="hero">
       <div><div class="lbl">Total time</div><div class="big">{hm(st.total)}</div>
-        <div class="lbl">{st.priorMin ? `${hm(st.priorMin)} prior + ${hm(st.block)} EK` : 'block'}</div></div>
-      <div><div class="lbl">EK stick</div><div class="big">{hm(st.stick)}</div>
-        <div class="lbl">{st.sectors} sectors · {st.ldg} landings</div></div>
+        <div class="lbl">{st.priorMin ? `${hm(st.priorMin)} prior + ${hm(st.block)} EK` : `${st.sectors} sectors · ${st.ldg} landings`}</div></div>
+      <div><div class="lbl">{MON[+st.month.slice(5) - 1]} {st.month.slice(0, 4)}</div>
+        <div class="big">{hm(st.monthBlock)}{planned ? <small> / {hm(planned)}</small> : null}</div>
+        {planned ? <div class="meter"><i style={{ width: pct(st.monthBlock, planned) }} /></div> : <div class="lbl">no roster loaded for this month</div>}
+      </div>
     </Card>,
-    recent: () => <Card title="Recent"><div class="grid">
-      {[['7 days', st.d7], ['28 days', st.d28], ['365 days', st.d365], ['This year', st.ytd]].map(([l, v]) =>
-        <div key={l} class="stat"><span class="lbl">{l}</span><b>{hm(v as number)}</b></div>)}
-    </div></Card>,
-    recency: () => <Card title="Landing recency"><div class="grid">
-      <div class={'stat ' + rc}><span class="lbl">Landings, 90 days</span><b>{st.ldg90} / 3</b></div>
-      <div class="stat"><span class="lbl">Last landing</span><b>{st.lastLdg ? fmtDate(st.lastLdg) : 'none'}</b></div>
-      <div class={'stat ' + rc}><span class="lbl">Lapses</span><b>{st.lapse ? fmtDate(st.lapse) : 'n/a'}</b>
-        <span class="lbl">{left != null ? (left < 0 ? 'lapsed' : `${left} days`) : ''}</span></div>
+    recent: () => <Card title="Last 365 days">
+      <div class="lbl">In-seat (stick) vs 900 limit</div>
+      <div class="big sm">{hm(st.d365stick)} <small>/ 900:00</small></div>
+      <div class={'meter ' + (st.d365stick > 850 * 60 ? 'bad' : st.d365stick > 800 * 60 ? 'warn' : '')}><i style={{ width: pct(st.d365stick, 900 * 60) }} /></div>
+      <div class="lbl">{hm(900 * 60 - st.d365stick)} left · block {hm(st.d365)}</div>
+    </Card>,
+    recency: () => <Card title="RNCY"><div class="grid">
+      {rnRow('45 days (1 T/O + 1 LDG)', rn.d45)}
+      {rnRow('90 days (3 T/O + 3 LDG)', rn.d90)}
+      <div class="stat"><span class="lbl">Last landing</span><b>{rn.lastLdg ? fmtDate(rn.lastLdg) : 'none'}</b></div>
     </div></Card>,
     typeRole: () => <Card title="Time by type and role"><table class="tbl">
       <thead><tr><th>Type</th><th>Role</th><th>Block</th><th>Sectors</th><th>Ldg</th></tr></thead>
@@ -71,11 +83,10 @@ export function Home() {
     byYear: () => <Card title="Block by year" class="bars">
       {yb.map(([y, m]) => <div key={y} class="row"><span>{y}</span><div class="bar" style={{ width: `${(m / maxY) * 100}%` }} /><span>{hm(m)}</span></div>)}
     </Card>,
-    destinations: () => <Card title="Top destinations"><Rank rows={countBy(flights, f => (f.to !== 'DXB' ? f.to : null)).slice(0, 8)} /></Card>,
-    crew: () => <Card title="Most flown with"><Rank rows={countBy(flights, f => others(f, meId).map(c => c.id)).slice(0, 8)
+    destinations: () => <Card title="Top destinations" right={<span class="lbl">visits</span>}><Rank rows={Object.entries(visits(trips)).sort((a, b) => b[1] - a[1]).slice(0, 8)} /></Card>,
+    crew: () => <Card title="Most flown with" right={<span class="lbl">trips</span>}><Rank rows={Object.entries(tripsWith(trips, meId)).sort((a, b) => b[1] - a[1]).slice(0, 8)
       .map(([id, n]) => [s.pilots[id]?.name || id, n, '#/pilot/' + id])} /></Card>,
     tails: () => <Card title="Tails"><Rank rows={countBy(flights, f => f.reg).slice(0, 8)} /></Card>,
-    sdc: () => <Card title="Special duties"><Rank rows={countBy(flights, f => f.sdc).slice(0, 8).map(([k, v]) => [sdc[k] ? `${k} · ${sdc[k]}` : k, v])} /></Card>,
   };
   const visible = homeCards(s.settings.homeCards).filter(c => !c.hidden && cards[c.id]);
   return (

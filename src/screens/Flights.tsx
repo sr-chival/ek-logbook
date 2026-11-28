@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useStore } from '../lib/store';
 import { sortFlights, sum, captainOf, typeName } from '../lib/stats';
-import { hm, MON } from '../lib/time';
+import { hm, MON, fmtDate, daysAgo } from '../lib/time';
 import { Page, Chips, Empty } from '../components/ui';
 import type { Flight } from '../lib/types';
 
@@ -31,6 +31,20 @@ export function Flights() {
   if (ql) fs = fs.filter(f => [f.from, f.to, `${f.from}-${f.to}`, f.reg, f.flt, 'ek' + f.flt, typeName(f.type, s.settings), f.note, ...(f.tags || []), ...(f.sdc || []), ...(f.crew || []).map(c => c.name)]
     .join(' ').toLowerCase().includes(ql));
 
+  // roster flights that have not been logged yet (from 5 days ago onwards, plus any older ones still waiting)
+  const norm = (x: string) => (x || '').replace(/\D/g, '').replace(/^0+/, '');
+  const logged = (r: { id: string; flt: string; from: string; to: string; date: string }) => !!s.flights[r.id] ||
+    all.some(f => norm(f.flt) === norm(r.flt) && f.from === r.from && f.to === r.to && Math.abs(Date.parse(f.date) - Date.parse(r.date)) <= 864e5);
+  const upcoming = Object.values(s.roster).filter(r => !logged(r)).sort((a, b) => (a.date + a.std).localeCompare(b.date + b.std));
+  const due = upcoming.filter(r => r.date < daysAgo(5));
+  const next = upcoming.filter(r => r.date >= daysAgo(5)).slice(0, 6);
+  const rosterRow = (r: typeof upcoming[number]) => (
+    <a key={r.id} class="li planned" href={'#/edit-flight/r:' + encodeURIComponent(r.id)}>
+      <div class="date"><b>{+r.date.slice(8)}</b><span>{MON[+r.date.slice(5, 7) - 1]}</span></div>
+      <div class="main"><div class="t">{r.from} → {r.to}</div><div class="s">EK{r.flt} · {r.std}-{r.sta}z · planned</div></div>
+      <div class="r"><div class="t">{hm(r.block)}</div><div class="s acc">Log ›</div></div>
+    </a>);
+
   const groups: [string, Flight[]][] = [];
   for (const f of fs) {
     const k = f.date.slice(0, 7);
@@ -51,7 +65,11 @@ export function Flights() {
   };
 
   return (
-    <Page title="Flights" actions={<a class="btn sm pri" href="#/edit-flight/new">+ Add</a>}>
+    <Page title="Flights" actions={<a class="btn sm pri" href="#/edit-flight/new">+ Log</a>}>
+      {!q && year === 'all' && filter === 'all' && (due.length || next.length) ? <>
+        <div class="month"><span>From roster</span><span>{due.length ? `${due.length} not logged since ${fmtDate(due[0].date)}` : ''}</span></div>
+        <div class="list">{[...due, ...next].map(rosterRow)}</div>
+      </> : null}
       <input type="search" class="search" placeholder="Search route, reg, flight, crew, notes, tags" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
       <Chips options={[['all', 'All years'], ...years.map(y => [y, y] as [string, string])]} value={year} onChange={setYear} />
       <Chips options={FILTERS} value={filter} onChange={setFilter} />

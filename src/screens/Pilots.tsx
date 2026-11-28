@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { useStore } from '../lib/store';
 import { fmtDate } from '../lib/time';
 import { Page, Chips, Empty } from '../components/ui';
+import { buildTrips, tripsWith } from '../lib/trips';
 
 const mem = { q: '', sort: 'count' };
 
@@ -13,7 +14,11 @@ export function Pilots() {
 
   const agg: Record<string, { n: number; last: string }> = {};
   const bump = (id: string, d: string) => { const a = agg[id] || (agg[id] = { n: 0, last: '' }); a.n++; if (d > a.last) a.last = d; };
-  for (const f of Object.values(s.flights)) for (const c of f.crew || []) bump(c.id, f.date);
+  const meId = s.settings.me?.id;
+  const trips = buildTrips(Object.values(s.flights), s.settings.base || 'DXB');
+  // count = trips flown together (paired) + training sessions with them
+  for (const [id, n] of Object.entries(tripsWith(trips, meId))) agg[id] = { n, last: '' };
+  for (const f of Object.values(s.flights)) for (const c of f.crew || []) { const a = agg[c.id] || (agg[c.id] = { n: 0, last: '' }); if (f.date > a.last) a.last = f.date; }
   for (const x of [...Object.values(s.sims), ...Object.values(s.events)]) if (x.trainer) bump(x.trainer.id, x.date);
 
   const ql = q.toLowerCase().trim();

@@ -2,7 +2,9 @@
 // Fields marked "imported" are owned by the EK import and may be overwritten on re-import.
 // Fields marked "mine" are only ever written by the user and are never touched by an import.
 
-export interface CrewMember { name: string; id: string; rank: string }
+// pos: which pair this pilot sat in on this sector. 'op' = operating, 'aug' = augmenting.
+// Missing on old imported flights (EK does not say who sat with whom).
+export interface CrewMember { name: string; id: string; rank: string; pos?: 'op' | 'aug' }
 
 export interface Flight {
   id: string;
@@ -89,6 +91,20 @@ export interface Prior {
   updatedAt?: number;
 }
 
+// Planned flight from a roster file. Logged flights with the same id replace it.
+export interface RosterFlight {
+  id: string;              // same format as Flight ids: date_flt_from_to
+  date: string;
+  month: string;           // YYYY-MM the roster belongs to
+  flt: string;
+  from: string;
+  to: string;
+  std: string;             // HH:MM UTC
+  sta: string;
+  block: number;           // minutes
+  type?: string;
+}
+
 export interface CustomTheme { id: string; name: string; vars: Record<string, string> }
 
 export interface HomeCard { id: string; hidden?: boolean }
@@ -102,5 +118,6 @@ export interface Settings {
   simMinutes: number;
   me?: { id: string; name: string; rank: string };
   typeNames: Record<string, string>;
+  base: string;            // home base, trips start and end here
   updatedAt?: number;
 }

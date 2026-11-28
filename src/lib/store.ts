@@ -6,7 +6,7 @@ import {
   collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, getDocs, type Unsubscribe,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings } from './types';
+import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings, RosterFlight } from './types';
 import { DEFAULT_HOME_CARDS, DEFAULT_LIST_FIELDS } from './config';
 
 export const SCHEMA_VERSION = 1;
@@ -19,10 +19,11 @@ export const DEFAULT_SETTINGS: Settings = {
   listFields: DEFAULT_LIST_FIELDS,
   simMinutes: 240,
   typeNames: { '388': 'A380', '77W': 'B777-300ER', '359': 'A350-900' },
+  base: 'DXB',
 };
 
-export type Coll = 'flights' | 'sims' | 'events' | 'pilots' | 'prior';
-export const COLLS: Coll[] = ['flights', 'sims', 'events', 'pilots', 'prior'];
+export type Coll = 'flights' | 'sims' | 'events' | 'pilots' | 'prior' | 'roster';
+export const COLLS: Coll[] = ['flights', 'sims', 'events', 'pilots', 'prior', 'roster'];
 
 export interface State {
   authReady: boolean;
@@ -35,12 +36,13 @@ export interface State {
   events: Record<string, TrainingEvent>;
   pilots: Record<string, Pilot>;
   prior: Record<string, Prior>;
+  roster: Record<string, RosterFlight>;
   settings: Settings;
 }
 
 const empty = (): State => ({
   authReady: false, user: null, loaded: false, pending: false, fromCache: true,
-  flights: {}, sims: {}, events: {}, pilots: {}, prior: {}, settings: { ...DEFAULT_SETTINGS },
+  flights: {}, sims: {}, events: {}, pilots: {}, prior: {}, roster: {}, settings: { ...DEFAULT_SETTINGS },
 });
 
 export let state: State = empty();
@@ -129,10 +131,13 @@ export function saveSettings(p: Partial<Settings>) {
 }
 
 /** Many writes, chunked into batches. Each item is merged into its doc. */
-export async function bulk(items: { c: Coll; id: string; data: Record<string, unknown> }[]) {
+export async function bulk(items: { c: Coll; id: string; data: Record<string, unknown> | null }[]) {
   for (let i = 0; i < items.length; i += 400) {
     const b = writeBatch(db!);
-    for (const it of items.slice(i, i + 400)) b.set(doc(db!, userPath(it.c, it.id)), it.data, { merge: true });
+    for (const it of items.slice(i, i + 400)) {
+      if (it.data === null) b.delete(doc(db!, userPath(it.c, it.id)));
+      else b.set(doc(db!, userPath(it.c, it.id)), it.data, { merge: true });
+    }
     b.commit().catch(warn); // don't await: offline commits resolve only once online
   }
 }

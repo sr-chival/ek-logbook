@@ -76,7 +76,7 @@ await phone.setOffline(true);
 await A.reload(); await A.waitForTimeout(2500);
 check((await text(A)).includes('Offline'), 'phone shows Offline badge after reload with no connection');
 check((await A.locator('textarea').inputValue()) === 'Gusty crosswind, nice landing', 'offline: flight and note load from local copy');
-await A.locator('a.li').first().click(); await A.waitForTimeout(500); // first crew member
+await A.locator('.li a.main').first().click(); await A.waitForTimeout(500); // first crew member
 const pilotUrl = A.url();
 await A.fill('textarea', 'Great captain, likes a short brief');
 await A.locator('textarea').blur(); await A.waitForTimeout(800);
@@ -116,11 +116,40 @@ await A.goto(URL + '#/more'); await A.waitForTimeout(1500);
 const bg = await A.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 check(bg === '#330000', `custom theme made on iPad applied on phone (${bg})`);
 
+// ---- roster: import a synthetic plan for this month, log one flight from it on the phone
+const month = new Date().toISOString().slice(0, 7);
+const day = d => `${month}-${String(d).padStart(2, '0')}`;
+const rosterPath = `${shots}/roster-test.json`;
+fs.writeFileSync(rosterPath, JSON.stringify({ app: 'ek-logbook-roster', month, flights: [
+  { date: day(2), flt: '412', from: 'DXB', to: 'SYD', std: '02:15', sta: '16:00', block: 825 },
+  { date: day(4), flt: '413', from: 'SYD', to: 'DXB', std: '13:00', sta: '03:30', block: 870 },
+] }));
+await A.goto(URL + '#/more'); await A.waitForTimeout(400);
+await A.setInputFiles('[data-testid=import]', rosterPath); await A.waitForTimeout(1200);
+check(/Roster: 2 new/.test(await A.locator('#toast').innerText()), 'roster file imports');
+await A.goto(URL + '#/'); await A.waitForTimeout(800);
+check((await text(A)).includes('/ 28:15'), 'home shows planned hours for the month');
+await A.goto(URL + '#/flights'); await A.waitForTimeout(600);
+await shot(A, 'phone-flights-roster');
+await A.locator('a.li.planned').first().click(); await A.waitForTimeout(500);
+await A.getByText('Augmenting').click();
+await A.fill('input[type=time] >> nth=0', '02:30'); await A.fill('input[type=time] >> nth=1', '16:10');
+await A.locator('.crewrow input').nth(0).fill('Test Captain');
+await A.locator('.crewrow input').nth(1).fill('Other Captain');
+await A.locator('.crewrow input').nth(2).fill('Other FO');
+await shot(A, 'phone-log-flight', true);
+await A.getByText('Save', { exact: true }).click(); await A.waitForTimeout(1000);
+check(/edit-flight|flight\//.test(A.url()) && (await text(A)).includes('Augmenting'), 'logged flight saved with seat');
+check((await text(A)).includes('6:50'), 'augmenting stick defaulted to half of block (13:40 -> 6:50)');
+await shot(A, 'phone-logged-flight', true);
+await B.goto(URL + '#/flights'); await B.waitForTimeout(1500);
+check((await B.locator('a.li.planned').count()) === 1, 'iPad sees the flight as logged (1 planned left)');
+
 // ---- screenshots of the rest
 for (const [p, dev] of [[A, 'phone'], [B, 'ipad']]) {
-  for (const r of ['training', 'training/checks', 'pilots', 'more', 'layout', 'prior/new', 'edit-flight/new']) {
+  for (const r of ['', 'training', 'pilots', 'more', 'edit-flight/new']) {
     await p.goto(URL + '#/' + r); await p.waitForTimeout(600);
-    await shot(p, `${dev}-${r.replace(/\//g, '-')}`, dev === 'phone' && r === 'more');
+    await shot(p, `${dev}-${r.replace(/\//g, '-') || 'home2'}`, dev === 'phone' && (r === 'more' || r === ''));
   }
 }
 await B.goto(URL + '#/training'); await B.waitForTimeout(400);

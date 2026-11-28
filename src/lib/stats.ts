@@ -18,9 +18,24 @@ export const captainOf = (f: Flight, meId?: string) => others(f, meId).find(c =>
 export const typeName = (code: string, s: Settings) => s.typeNames?.[code] || code;
 export const simMinutes = (x: Sim, s: Settings) => (x.minutes ?? s.simMinutes) || 0;
 
+/** RNCY: aircraft only. 1 takeoff + 1 landing in 45 days, 3 + 3 in 90 days. Valid until = when the oldest
+ * qualifying takeoff or landing drops out of the window. */
+export function recency(flights: Flight[]) {
+  const tko = flights.filter(f => f.tko).map(f => f.date).sort().reverse();
+  const ldg = flights.filter(f => f.ldg).map(f => f.date).sort().reverse();
+  const rule = (days: number, need: number) => {
+    const from = daysAgo(days - 1);
+    const t = tko.filter(d => d >= from).length, l = ldg.filter(d => d >= from).length;
+    const until = tko[need - 1] && ldg[need - 1] ? addDays([tko[need - 1], ldg[need - 1]].sort()[0], days) : undefined;
+    return { tko: t, ldg: l, need, ok: t >= need && l >= need, until };
+  };
+  return { d45: rule(45, 1), d90: rule(90, 3), lastLdg: ldg[0], lastTko: tko[0] };
+}
+
 export function computeStats(flights: Flight[], prior: Prior[], sims: Sim[], s: Settings) {
   const inRange = (from: string) => flights.filter(f => f.date >= from);
   const ldgs = flights.filter(f => f.ldg).map(f => f.date).sort().reverse();
+  const month = today().slice(0, 7);
   const priorMin = sum(prior, p => p.minutes);
   const block = sum(flights, f => f.block);
 
@@ -43,6 +58,10 @@ export function computeStats(flights: Flight[], prior: Prior[], sims: Sim[], s: 
     d7: sum(inRange(daysAgo(6)), f => f.block),
     d28: sum(inRange(daysAgo(27)), f => f.block),
     d365: sum(inRange(daysAgo(364)), f => f.block),
+    d365stick: sum(inRange(daysAgo(364)), f => f.stick),
+    monthBlock: sum(flights.filter(f => f.date.startsWith(month)), f => f.block),
+    monthStick: sum(flights.filter(f => f.date.startsWith(month)), f => f.stick),
+    month,
     ytd: sum(inRange(today().slice(0, 4) + '-01-01'), f => f.block),
     ldg90: ldgs.filter(d => d >= daysAgo(89)).length,
     lastLdg: ldgs[0] as string | undefined,

@@ -1,6 +1,8 @@
 import { useStore, patch } from '../lib/store';
 import { hm, fmtDate } from '../lib/time';
 import { others, typeName } from '../lib/stats';
+import { myPos } from '../lib/trips';
+import type { CrewMember } from '../lib/types';
 import { Page, Card, AutoText, TagInput, Empty, Field } from '../components/ui';
 import SDC from '../data/sdc.json';
 
@@ -12,6 +14,14 @@ export function FlightView(p: { id: string }) {
   if (!f) return <Page title="Flight" back="#/flights"><Empty>Flight not found</Empty></Page>;
   const crew = others(f, s.settings.me?.id);
   const checks = Object.values(s.events).filter(e => e.date === f.date);
+  const meId = s.settings.me?.id;
+  const seat = myPos(f, meId);
+  const augmented = (f.crew || []).length >= 3;
+  // tap a crew member's badge to set who sat with you (needed for old EK flights, which have no seats)
+  const setPos = (id: string, pos: 'op' | 'aug') => {
+    const crew: CrewMember[] = (f.crew || []).map(c => (c.id === id ? { ...c, pos } : c.id === meId && !c.pos && seat ? { ...c, pos: seat } : c));
+    patch('flights', f.id, { crew });
+  };
   return (
     <Page title={`EK${f.flt} · ${fmtDate(f.date)}`} back="#/flights"
       actions={<button class="iconbtn star" aria-label="Star" onClick={() => patch('flights', f.id, { star: !f.star })}>{f.star ? '★' : '☆'}</button>}>
@@ -26,7 +36,7 @@ export function FlightView(p: { id: string }) {
             <dl class="kv">
               <dt>Date</dt><dd>{fmtDate(f.date)}</dd>
               <dt>Aircraft</dt><dd>{typeName(f.type, s.settings)} · {f.reg}</dd>
-              <dt>Role</dt><dd>{f.role}</dd>
+              <dt>Role</dt><dd>{f.role}{augmented && seat ? ` · ${seat === 'op' ? 'Operating' : 'Augmenting'}` : ''}</dd>
               <dt>Block</dt><dd>{hm(f.block)}</dd>
               <dt>Stick</dt><dd>{hm(f.stick)}</dd>
               <dt>Take off / Landing</dt><dd>{f.tko ? 'Yes' : 'No'} / {f.ldg ? 'Yes' : 'No'}</dd>
@@ -40,10 +50,16 @@ export function FlightView(p: { id: string }) {
           </Card> : null}
           {crew.length ? <div class="list">{crew.map(c => {
             const pl = s.pilots[c.id];
-            return <a key={c.id} class="li" href={'#/pilot/' + c.id}><div class="main"><div class="t">{c.name}</div>
-              <div class="s">{c.rank} · {c.id}{pl?.note ? ' · ' + pl.note.split('\n')[0] : ''}</div></div>
-              <div class="r muted">{'★'.repeat(pl?.rating || 0)} ›</div></a>;
+            return <div key={c.id} class="li">
+              <a class="main" href={'#/pilot/' + c.id}><div class="t">{c.name} <span class="acc">{'★'.repeat(pl?.rating || 0)}</span></div>
+                <div class="s">{c.rank} · {c.id}{pl?.note ? ' · ' + pl.note.split('\n')[0] : ''}</div></a>
+              {augmented ? <div class="seg sm">
+                <button class={c.pos === 'op' ? 'on' : ''} onClick={() => setPos(c.id, 'op')}>Op</button>
+                <button class={c.pos === 'aug' ? 'on' : ''} onClick={() => setPos(c.id, 'aug')}>Aug</button>
+              </div> : <span class="muted">›</span>}
+            </div>;
           })}</div> : null}
+          {augmented && !crew.some(c => c.pos) ? <p class="lbl" style={{ margin: '-6px 4px 12px' }}>EK doesn't record who sat together. Set Op or Aug on each pilot so this flight counts only with your pair.</p> : null}
         </div>
         <div>
           <Card title="Notes">

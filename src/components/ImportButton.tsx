@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import { importWorkbook } from '../lib/importer';
+import { importFile } from '../lib/importer';
 import { toast } from './ui';
 
 /** One button for both EK exports. The file type is detected from its columns. */
@@ -12,8 +12,8 @@ export function ImportButton(p: { label?: string }) {
     if (!file) return;
     setBusy(true);
     try {
-      const r = await importWorkbook(file);
-      const what = r.kind === 'flights' ? 'Flights' : 'Training';
+      const r = await importFile(file);
+      const what = { flights: 'Flights', training: 'Training', roster: 'Roster' }[r.kind];
       toast(`${what}: ${r.added} new, ${r.updated} updated, ${r.unchanged} unchanged${r.extra ? '. ' + r.extra : ''}`);
     } catch (err: any) { toast(err.message || String(err)); }
     setBusy(false);
@@ -21,7 +21,7 @@ export function ImportButton(p: { label?: string }) {
   return (
     <>
       <button class="btn pri" disabled={busy} onClick={() => ref.current?.click()}>{busy ? 'Importing…' : p.label || 'Import EK report'}</button>
-      <input ref={ref} type="file" accept=".xlsx,.xls" hidden onChange={onFile} data-testid="import" />
+      <input ref={ref} type="file" accept=".xlsx,.xls,.json,application/json" hidden onChange={onFile} data-testid="import" />
     </>
   );
 }

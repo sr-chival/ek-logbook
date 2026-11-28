@@ -20,7 +20,7 @@ and years, so keep the code easy to change and never break or lose existing data
   Pages source must be set to "GitHub Actions".
 
 ## Data (Firestore, all under `users/{uid}/`)
-- `flights`, `sims`, `events` (aircraft checks), `pilots`, `prior`, and `meta/settings`. Shapes in `src/lib/types.ts`.
+- `flights`, `sims`, `events` (aircraft checks), `pilots`, `prior`, `roster` (planned flights), and `meta/settings`. Shapes in `src/lib/types.ts`.
 - Imported fields vs user fields: EK imports (`src/lib/importer.ts`) only write imported fields with
   merge, so notes, tags, stars, ratings and sim lengths are never overwritten. Unchanged records are skipped.
 - Flight id = `date_flt_from_to` (+ `_2` for duplicates). Do not change ID formats: it would duplicate data.
@@ -33,10 +33,38 @@ and years, so keep the code easy to change and never break or lose existing data
   (shown on the flight that day), CLASSROOM is skipped on purpose (owner's choice).
 - Special duty code labels: `src/data/sdc.json`.
 
+## Rules the owner gave (don't change without asking)
+- RNCY: aircraft only (sims don't count). 1 T/O + 1 LDG per 45 days, 3 + 3 per 90 days. `recency()` in `lib/stats.ts`.
+- 900 hour limit per 365 days counts in-seat time = **stick** (augmenting sectors give partial stick). Block is the logbook total.
+- No 28-day limit card: not relevant at EK (60-75 h per calendar month).
+- "Flights with someone" and "visits" count **trips** (leave DXB to back at DXB), not sectors. `lib/trips.ts`.
+  Air returns, ground returns (ICN-ICN) and shuttles (SYD-CHC-SYD) are part of one trip.
+- Crew seats: each crew member has `pos` op/aug. You flew with whoever shares your pos on that sector.
+  Old EK flights have no seats: my seat is inferred (stick < block = augmenting), others count as all crew
+  until the owner sets Op/Aug on the flight screen.
+- The owner logs every flight by hand in the app. EK imports are the backup path and must merge, not duplicate
+  (same id format, plus a +-1 day twin match for manual flights in `importer.ts`).
+
+## Monthly roster file (Claude makes this from the owner's roster screenshots)
+Research each flight's scheduled times, then give the owner a `roster-YYYY-MM.json` to import (More > Import):
+```json
+{ "app": "ek-logbook-roster", "month": "2026-12",
+  "flights": [ { "date": "2026-12-03", "flt": "412", "from": "DXB", "to": "SYD", "std": "02:15", "sta": "16:00", "block": 825, "type": "388" } ] }
+```
+Times UTC, block in minutes, date = UTC departure date. Re-importing a month replaces that month's plan.
+Planned flights show at the top of Flights with "Log"; Home shows month block actual / planned.
+
 ## Customisation built in
 - Themes: tokens in `src/lib/themes.ts`, custom themes made in-app (More > Theme > Make your own).
 - Home cards and flight list fields: registry in `src/lib/config.ts`, chosen in More > Layout.
   New cards added to `HOME_CARDS` appear automatically for existing users.
+
+## Roadmap agreed with the owner
+1. Done: Home rework, trips, roster, quick logging, seats, RNCY, 900 limit.
+2. Next: Places screen per airport (visits, trips, layover notes, and a briefing template: departure, arrival and
+   approach, taxi and ground, country rules, company and AOI notes, threats). Template content to be worked out
+   with the owner's separate "EK documents" thread (Lido, AOI).
+3. Then: expiry tracker (medical, licence, LPC/OPC, line check, ELP, passport, visas), some dates from the training record.
 
 ## Commands
 - `npm test` unit tests (synthetic data only).

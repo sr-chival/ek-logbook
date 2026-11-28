@@ -2,12 +2,17 @@ import { useStore, patch } from '../lib/store';
 import { hm, fmtDate } from '../lib/time';
 import { sortFlights, sortByDate, sum } from '../lib/stats';
 import { Page, Card, AutoText, TagInput, Stars, Empty, Field } from '../components/ui';
+import { buildTrips, pairedWith } from '../lib/trips';
 
 export function PilotView(p: { id: string }) {
   const s = useStore();
   const pl = s.pilots[p.id];
   if (!pl) return <Page title="Pilot" back="#/pilots"><Empty>Pilot not found</Empty></Page>;
+  const meId = s.settings.me?.id;
   const fs = sortFlights(s.flights).filter(f => (f.crew || []).some(c => c.id === p.id));
+  const paired = fs.filter(f => pairedWith(f, meId).some(c => c.id === p.id));
+  const pairedIds = new Set(paired.map(f => f.id));
+  const tripCount = buildTrips(Object.values(s.flights), s.settings.base || 'DXB').filter(t => t.flights.some(f => pairedIds.has(f.id))).length;
   const sims = sortByDate(s.sims).filter(x => x.trainer?.id === p.id);
   const checks = sortByDate(s.events).filter(x => x.trainer?.id === p.id);
   return (
@@ -19,8 +24,9 @@ export function PilotView(p: { id: string }) {
               <dt>Staff no.</dt><dd>{pl.id}</dd>
               {pl.rank ? <><dt>Rank</dt><dd>{pl.rank}</dd></> : null}
               {pl.grade ? <><dt>Trainer grade</dt><dd>{pl.grade}</dd></> : null}
-              <dt>Flights together</dt><dd>{fs.length}</dd>
-              {fs.length ? <><dt>Block together</dt><dd>{hm(sum(fs, f => f.block))}</dd>
+              <dt>Trips together</dt><dd>{tripCount}</dd>
+              <dt>Sectors on the same crew</dt><dd>{fs.length}</dd>
+              {fs.length ? <><dt>Block together</dt><dd>{hm(sum(paired, f => f.block))}</dd>
                 <dt>First / last</dt><dd>{fmtDate(fs[fs.length - 1].date)} / {fmtDate(fs[0].date)}</dd></> : null}
             </dl>
             <Stars value={pl.rating} onChange={r => patch('pilots', pl.id, { rating: r })} />
