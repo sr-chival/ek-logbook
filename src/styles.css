@@ -146,7 +146,7 @@ a.li:active { background: var(--card2); }
 .chips button.on { background: var(--text); color: var(--bg); }
 .check { padding: 6px 0; } .check .s { font-size: 15px; color: var(--mute); }
 input:not([type=checkbox]):not([type=color]):not(.v):not(.crewname), textarea, select:not(.rank) {
-  width: 100%; background: var(--card2); border: 0; border-radius: var(--r-sm); padding: 11px 12px; outline: none; font-size: 17px; }
+  width: 100%; background: var(--card); border: 0; border-radius: var(--r-sm); padding: 12px 14px; outline: none; font-size: 17px; }
 textarea { resize: vertical; line-height: 1.45; }
 .caps { text-transform: uppercase; }
 .search { margin-bottom: 12px; }

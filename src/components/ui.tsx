@@ -106,3 +106,33 @@ export function toast(msg: string) {
 export function Field(p: { label: string; children: ComponentChildren }) {
   return <label class="f"><span>{p.label}</span>{p.children}</label>;
 }
+
+/* ---------- grouped list building blocks (see styles.css "grouped lists") ---------- */
+import { ChevronRight } from 'lucide-preact';
+
+export const Sect = (p: { title: string; right?: ComponentChildren }) => <div class="sect"><span>{p.title}</span>{p.right}</div>;
+export const Group = (p: { children: ComponentChildren; class?: string }) => <div class={'group ' + (p.class || '')}>{p.children}</div>;
+
+/** One row: label (with optional sub line) left, value right, chevron when it goes somewhere. */
+export function Row(p: { k: ComponentChildren; s?: ComponentChildren; v?: ComponentChildren; href?: string; onClick?: () => void; left?: ComponentChildren; right?: ComponentChildren; strong?: boolean; danger?: boolean }) {
+  const inner = <>
+    {p.left}
+    <span class="k"><span style={p.strong ? { fontWeight: 600 } : p.danger ? { color: 'var(--bad)' } : undefined}>{p.k}</span>{p.s ? <div class="s">{p.s}</div> : null}</span>
+    {p.v != null ? <span class="v">{p.v}</span> : null}
+    {p.right}
+    {p.href ? <ChevronRight class="chev" size={18} /> : null}
+  </>;
+  if (p.href) return <a class="row" href={p.href}>{inner}</a>;
+  if (p.onClick) return <button class="row" onClick={p.onClick}>{inner}</button>;
+  return <div class="row">{inner}</div>;
+}
+
+export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Fri 27 Nov" (adds the year when it isn't this year) */
+export function day(iso?: string) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00Z');
+  const y = iso.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? ' ' + iso.slice(0, 4) : '';
+  return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MONS[d.getUTCMonth()]}${y}`;
+}

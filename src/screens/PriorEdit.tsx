@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useStore, patch, remove } from '../lib/store';
 import { hm, toMin } from '../lib/time';
-import { Page, Card, Field, Empty, go } from '../components/ui';
+import { Page, Empty, go, Group, Row, Sect } from '../components/ui';
 
 export function PriorEdit(p: { id: string }) {
   const s = useStore();
@@ -12,32 +12,27 @@ export function PriorEdit(p: { id: string }) {
     type: x?.type || '', role: x?.role || '', landings: x?.landings ? String(x.landings) : '', note: x?.note || '',
   }));
   if (!isNew && !x) return <Page title="Prior experience" back="#/more"><Empty>Not found</Empty></Page>;
-  const up = (k: string) => (e: Event) => setV({ ...v, [k]: (e.target as HTMLInputElement).value });
+  const val = (k: string) => (e: Event) => setV({ ...v, [k]: (e.target as HTMLInputElement).value });
   const save = () => {
     const id = isNew ? 'p_' + Date.now().toString(36) : p.id;
     patch('prior', id, { label: v.label.trim() || 'Prior experience', from: v.from, to: v.to, minutes: toMin(v.minutes), type: v.type.trim(), role: v.role.trim(), landings: +v.landings || 0, note: v.note });
     go('#/more', true);
   };
+  const W = { width: '60%' };
   return (
-    <Page title={isNew ? 'Add prior experience' : v.label} back="#/more">
-      <Card>
-        <Field label="Name"><input value={v.label} onInput={up('label')} placeholder="Flight school, A320 at previous airline…" /></Field>
-        <div class="frow">
-          <Field label="Start"><input type="date" value={v.from} onInput={up('from')} /></Field>
-          <Field label="End"><input type="date" value={v.to} onInput={up('to')} /></Field>
-        </div>
-        <div class="frow">
-          <Field label="Total hours (h:mm or decimal)"><input value={v.minutes} onInput={up('minutes')} placeholder="1520:30" /></Field>
-          <Field label="Landings (optional)"><input value={v.landings} onInput={up('landings')} inputMode="numeric" /></Field>
-        </div>
-        <div class="frow">
-          <Field label="Aircraft type"><input value={v.type} onInput={up('type')} placeholder="A320, C172, Mixed" /></Field>
-          <Field label="Role"><input value={v.role} onInput={up('role')} placeholder="FO, Captain, Student" /></Field>
-        </div>
-        <Field label="Notes"><textarea rows={5} value={v.note} onInput={up('note')} /></Field>
-        <div class="btns"><button class="btn pri" onClick={save}>Save</button>
-          {isNew ? null : <button class="btn danger" onClick={() => { if (confirm('Delete this period?')) { remove('prior', p.id); go('#/more', true); } }}>Delete</button>}</div>
-      </Card>
+    <Page title={isNew ? 'Prior experience' : v.label || 'Prior experience'} back="#/more" actions={<button class="tbtn bold" onClick={save}>Save</button>}>
+      <Group>
+        <label class="row"><span class="k">Name</span><input class="v" style={W} value={v.label} onInput={val('label')} placeholder="Flight school" /></label>
+        <label class="row"><span class="k">Hours</span><input class="v" value={v.minutes} onInput={val('minutes')} placeholder="0:00" /></label>
+        <label class="row"><span class="k">Landings</span><input class="v" value={v.landings} onInput={val('landings')} inputMode="numeric" placeholder="0" /></label>
+        <label class="row"><span class="k">Type</span><input class="v" style={W} value={v.type} onInput={val('type')} placeholder="A320" /></label>
+        <label class="row"><span class="k">Role</span><input class="v" style={W} value={v.role} onInput={val('role')} placeholder="FO" /></label>
+        <label class="row"><span class="k">Start</span><input class="v" type="date" value={v.from} onInput={val('from')} /></label>
+        <label class="row"><span class="k">End</span><input class="v" type="date" value={v.to} onInput={val('to')} /></label>
+      </Group>
+      <Sect title="Notes" />
+      <textarea rows={5} value={v.note} onInput={val('note')} placeholder="Notes" />
+      {isNew ? null : <div style={{ marginTop: '24px' }}><Group><Row k="Delete" danger onClick={() => { if (confirm('Delete this period?')) { remove('prior', p.id); go('#/more', true); } }} /></Group></div>}
     </Page>
   );
 }

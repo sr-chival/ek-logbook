@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useStore, patch, remove } from '../lib/store';
 import { hm, toMin, today } from '../lib/time';
-import { Page, Card, Field, Empty, go, toast } from '../components/ui';
+import { Page, Empty, go, toast, Group, Row, Sect } from '../components/ui';
 
 export function SimEdit(p: { id: string }) {
   const s = useStore();
@@ -9,15 +9,15 @@ export function SimEdit(p: { id: string }) {
   const x = isNew ? null : s.sims[p.id];
   const [v, setV] = useState(() => ({
     date: x?.date || today(), event: x?.event || '', device: x?.device || 'FFS', fleet: x?.fleet || 'A380',
-    status: x?.status || '', trainer: x?.trainer ? `${x.trainer.name}, ${x.trainer.id}, ${x.trainer.grade}` : '',
+    status: x?.status || '', trainer: x?.trainer?.name || '', trainerId: x?.trainer?.id || '', grade: x?.trainer?.grade || '',
     minutes: x?.minutes != null ? hm(x.minutes) : '',
   }));
-  if (!isNew && !x) return <Page title="Edit sim" back="#/training"><Empty>Not found</Empty></Page>;
-  const up = (k: string) => (e: Event) => setV({ ...v, [k]: (e.target as HTMLInputElement).value });
+  if (!isNew && !x) return <Page title="Sim" back="#/training"><Empty>Not found</Empty></Page>;
+  const val = (k: string) => (e: Event) => setV({ ...v, [k]: (e.target as HTMLInputElement).value });
   const save = () => {
-    if (!v.date || !v.event) return toast('Date and event are required');
-    const [name, tid, grade] = v.trainer.split(',').map(t => t.trim());
-    const trainer = name ? { name, id: tid || 'x-' + name.toLowerCase().replace(/\W+/g, '-'), grade: grade || '' } : null;
+    if (!v.date || !v.event) return toast('Date and event needed');
+    const tid = v.trainerId.trim() || (v.trainer.trim() ? 'x-' + v.trainer.trim().toLowerCase().replace(/\W+/g, '-') : '');
+    const trainer = v.trainer.trim() ? { name: v.trainer.trim(), id: tid, grade: v.grade.trim() } : null;
     const id = isNew ? `m_${v.date}_${Date.now().toString(36)}` : p.id;
     patch('sims', id, {
       date: v.date, event: v.event.trim(), device: v.device, fleet: v.fleet.trim(), status: v.status.trim(), trainer,
@@ -26,23 +26,26 @@ export function SimEdit(p: { id: string }) {
     if (trainer && !s.pilots[trainer.id]) patch('pilots', trainer.id, { id: trainer.id, name: trainer.name, grade: trainer.grade });
     go('#/sim/' + encodeURIComponent(id), true);
   };
-  const del = () => { if (confirm('Delete this sim session and its notes?')) { remove('sims', p.id); go('#/training', true); } };
+  const del = () => { if (confirm('Delete this sim?')) { remove('sims', p.id); go('#/training', true); } };
   return (
-    <Page title={isNew ? 'Add sim' : 'Edit sim'} back="#/training">
-      <Card>
-        <div class="frow">
-          <Field label="Date"><input type="date" value={v.date} onInput={up('date')} /></Field>
-          <Field label="Device"><select value={v.device} onChange={up('device')}><option value="FFS">Full flight sim</option><option value="FBS">Fixed base</option></select></Field>
-        </div>
-        <Field label="Event"><input value={v.event} onInput={up('event')} placeholder="EBT Module 1 - Session 1" /></Field>
-        <div class="frow">
-          <Field label="Fleet"><input value={v.fleet} onInput={up('fleet')} /></Field>
-          <Field label="Length (h:mm, blank = default)"><input value={v.minutes} onInput={up('minutes')} placeholder={hm(s.settings.simMinutes)} /></Field>
-        </div>
-        <Field label="Result"><input value={v.status} onInput={up('status')} placeholder="Objectives Achieved" /></Field>
-        <Field label="Trainer: Name, staff no, grade"><input value={v.trainer} onInput={up('trainer')} /></Field>
-        <div class="btns"><button class="btn pri" onClick={save}>Save</button>{isNew ? null : <button class="btn danger" onClick={del}>Delete</button>}</div>
-      </Card>
+    <Page title={isNew ? 'Add sim' : 'Edit sim'} back="#/training" actions={<button class="tbtn bold" onClick={save}>Save</button>}>
+      <Group>
+        <label class="row"><span class="k">Event</span><input class="v" style={{ width: '60%' }} value={v.event} onInput={val('event')} placeholder="EBT Module 1" /></label>
+        <label class="row"><span class="k">Date</span><input class="v" type="date" value={v.date} onInput={val('date')} /></label>
+        <div class="row"><span class="k">Device</span>
+          <div class="seg"><button class={v.device === 'FFS' ? 'on' : ''} onClick={() => setV({ ...v, device: 'FFS' })}>FFS</button>
+            <button class={v.device === 'FBS' ? 'on' : ''} onClick={() => setV({ ...v, device: 'FBS' })}>FBS</button></div></div>
+        <label class="row"><span class="k">Fleet</span><input class="v" value={v.fleet} onInput={val('fleet')} /></label>
+        <label class="row"><span class="k">Length</span><input class="v" value={v.minutes} onInput={val('minutes')} placeholder={hm(s.settings.simMinutes)} /></label>
+        <label class="row"><span class="k">Result</span><input class="v" style={{ width: '60%' }} value={v.status} onInput={val('status')} placeholder="Objectives Achieved" /></label>
+      </Group>
+      <Sect title="Trainer" />
+      <Group>
+        <label class="row"><span class="k">Name</span><input class="v" style={{ width: '60%' }} value={v.trainer} onInput={val('trainer')} /></label>
+        <label class="row"><span class="k">Staff no.</span><input class="v" value={v.trainerId} onInput={val('trainerId')} inputMode="numeric" /></label>
+        <label class="row"><span class="k">Grade</span><input class="v" value={v.grade} onInput={val('grade')} placeholder="TRI" /></label>
+      </Group>
+      {isNew ? null : <Group><Row k="Delete sim" danger onClick={del} /></Group>}
     </Page>
   );
 }

@@ -1,7 +1,7 @@
 import { useStore } from '../lib/store';
 import { sortByDate, sum, simMinutes } from '../lib/stats';
-import { hm, fmtDate, MON } from '../lib/time';
-import { Page, Chips, Empty, go } from '../components/ui';
+import { hm } from '../lib/time';
+import { Page, Empty, go, Sect, Group, Row, day } from '../components/ui';
 
 export function Training(p: { tab: string }) {
   const s = useStore();
@@ -11,36 +11,32 @@ export function Training(p: { tab: string }) {
   const flightOn = (d: string) => Object.values(s.flights).find(f => f.date === d);
   const years = [...new Set(sims.map(x => x.date.slice(0, 4)))];
   return (
-    <Page title="Training" actions={tab === 'sims' ? <a class="btn sm pri" href="#/edit-sim/new">+ Add</a> : null}>
-      <Chips options={[['sims', `Sims (${sims.length})`], ['checks', `Aircraft checks (${checks.length})`]]} value={tab} onChange={t => go('#/training/' + t, true)} />
+    <Page title="Training" actions={tab === 'sims' ? <a class="tbtn bold" href="#/edit-sim/new">Add</a> : null}>
+      <div class="seg" style={{ display: 'flex', marginBottom: '8px' }}>
+        <button style={{ flex: 1 }} class={tab === 'sims' ? 'on' : ''} onClick={() => go('#/training/sims', true)}>Sims</button>
+        <button style={{ flex: 1 }} class={tab === 'checks' ? 'on' : ''} onClick={() => go('#/training/checks', true)}>Checks</button>
+      </div>
       {tab === 'sims' ? (
-        !sims.length ? <Empty>No sim sessions. Import the EK Training record from More, or add one.</Empty> : <>
-          <div class="lbl" style={{ margin: '4px' }}>{sims.length} sessions · {hm(sum(sims, x => simMinutes(x, s.settings)))} · default length {hm(s.settings.simMinutes)} (change in More)</div>
-          {years.map(y => {
-            const g = sims.filter(x => x.date.startsWith(y));
-            return <div key={y}>
-              <div class="month"><span>{y}</span><span>{hm(sum(g, x => simMinutes(x, s.settings)))} · {g.length}</span></div>
-              <div class="list">{g.map(x => (
-                <a key={x.id} class="li" href={'#/sim/' + encodeURIComponent(x.id)}>
-                  <div class="date"><b>{+x.date.slice(8)}</b><span>{MON[+x.date.slice(5, 7) - 1]}</span></div>
-                  <div class="main"><div class="t">{x.event} {x.star ? <span class="acc">★</span> : null}{x.note ? <span class="dot" /> : null}</div>
-                    <div class="s">{x.device} · {x.fleet}{x.trainer ? ' · ' + x.trainer.name : ''}{x.status && x.status !== 'Objectives Achieved' ? ' · ' + x.status : ''}</div></div>
-                  <div class="r"><div class="t">{hm(simMinutes(x, s.settings))}</div></div>
-                </a>))}
-              </div>
-            </div>;
-          })}
-        </>
+        !sims.length ? <Empty>No sims yet</Empty> : years.map(y => {
+          const g = sims.filter(x => x.date.startsWith(y));
+          return <div key={y}>
+            <Sect title={y} right={<span>{hm(sum(g, x => simMinutes(x, s.settings)))}</span>} />
+            <Group>{g.map(x => (
+              <Row key={x.id} href={'#/sim/' + encodeURIComponent(x.id)} k={<>{x.event}{x.star ? <span class="acc"> ★</span> : null}</>}
+                s={[day(x.date), x.device, x.trainer?.name].filter(Boolean).join(' · ')} />))}
+            </Group>
+          </div>;
+        })
       ) : (
-        !checks.length ? <Empty>No aircraft checks. Import the EK Training record from More.</Empty> :
-          <div class="list">{checks.map(e => {
+        !checks.length ? <Empty>No checks yet</Empty> : <>
+          <Sect title=" " />
+          <Group>{checks.map(e => {
             const f = flightOn(e.date);
-            return <a key={e.id} class="li" href={f ? '#/flight/' + encodeURIComponent(f.id) : (e.trainer ? '#/pilot/' + e.trainer.id : '#/training/checks')}>
-              <div class="main"><div class="t">{e.event}</div>
-                <div class="s">{fmtDate(e.date)}{f ? ` · ${f.from}-${f.to}` : ''}{e.trainer ? ' · ' + e.trainer.name : ''}</div></div>
-              <div class="r"><span class={'chip ' + (/pass/i.test(e.status) ? 'good' : '')}>{e.status}</span></div>
-            </a>;
-          })}</div>
+            return <Row key={e.id} href={f ? '#/flight/' + encodeURIComponent(f.id) : e.trainer ? '#/pilot/' + e.trainer.id : undefined}
+              left={<span class={'dot ' + (/pass/i.test(e.status) ? 'good' : '')} />}
+              k={e.event} s={[day(e.date), f ? `${f.from}-${f.to}` : '', e.trainer?.name].filter(Boolean).join(' · ')} />;
+          })}</Group>
+        </>
       )}
     </Page>
   );

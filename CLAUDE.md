@@ -57,6 +57,13 @@ Times UTC, block in minutes, date = UTC departure date (EK's own convention: EK2
 The EK roster PDF already has local dep/arr and block, so just convert local to UTC (mind DST). Save files in `rosters/` (gitignored). Re-importing a month replaces that month's plan.
 Planned flights show at the top of Flights with "Log"; Home shows month block actual / planned.
 
+## Design system (owner approved, refs: Alpha Progression, Spotify, Revolut: clean, practical, functional)
+- Native iOS dark. Tokens only (`styles.css` :root + `lib/themes.ts`). No borders on cards, no gradients, no new colours.
+- System font, tabular numbers. One icon set: lucide-preact. Never text glyphs as icons.
+- Build screens from `Page` (large title, accent text actions top right), `Sect`, `Group`, `Row` in `components/ui.tsx`.
+- Accent colour only for tappable things. Edit screens: grouped rows, Save top right, switches and Op/Aug segmented controls.
+- Labels and numbers only, no explanatory text.
+
 ## Customisation built in
 - Themes: tokens in `src/lib/themes.ts`, custom themes made in-app (More > Theme > Make your own).
 - Home cards and flight list fields: registry in `src/lib/config.ts`, chosen in More > Layout.

@@ -3,9 +3,10 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useStore, saveSettings, bulk, eraseAll, COLLS, type Coll } from '../lib/store';
 import { BUILTIN, themeVars } from '../lib/themes';
-import { hm, toMin, fmtDate, today } from '../lib/time';
+import { hm, toMin, today } from '../lib/time';
 import { sortFlights, captainOf, others, sortByDate, simMinutes, typeName } from '../lib/stats';
-import { Page, Card, Field, toast } from '../components/ui';
+import { Page, toast, Sect, Group, Row } from '../components/ui';
+import { Check } from 'lucide-preact';
 import { ImportButton } from '../components/ImportButton';
 
 declare const __APP_VERSION__: string;
@@ -59,79 +60,53 @@ export function More() {
     if (prompt('Type ERASE to confirm') !== 'ERASE') return;
     await eraseAll(); toast('Erased');
   };
-  const typeLines = Object.entries(s.settings.typeNames || {}).map(([k, v]) => `${k} = ${v}`).join('\n');
 
   return (
     <Page title="More">
-      <div class="masonry">
-        <div class="mcard"><Card title="Import">
-          <p class="muted">EK roster PDF, CrewLog Flight Time Report, or Training record.</p>
-          <ImportButton />
-        </Card></div>
+      <Group>
+        <div class="row"><span class="k">Import</span><ImportButton label="Choose file" /></div>
+      </Group>
+      <div class="lbl" style={{ margin: '0 16px' }}>Roster PDF, Flight Time Report or Training record</div>
 
-        <div class="mcard"><Card title="Prior experience">
-          <p class="muted">Flying before EK, entered as totals. Counts toward total time and the type and role table.</p>
-          {prior.length ? <div class="list flat">{prior.map(p => (
-            <a key={p.id} class="li" href={'#/prior/' + p.id}><div class="main"><div class="t">{p.label}</div>
-              <div class="s">{[p.type, p.role, p.from && fmtDate(p.from) + (p.to ? ' to ' + fmtDate(p.to) : '')].filter(Boolean).join(' · ')}</div></div>
-              <div class="r">{hm(p.minutes)}</div></a>))}</div> : null}
-          <a class="btn" href="#/prior/new">+ Add period</a>
-        </Card></div>
+      <Sect title="Prior experience" right={<a href="#/prior/new">Add</a>} />
+      {prior.length ? <Group>{prior.map(p => <Row key={p.id} href={'#/prior/' + p.id} k={p.label} s={[p.type, p.role].filter(Boolean).join(' · ')} v={hm(p.minutes)} />)}</Group>
+        : <Group><Row k="None yet" href="#/prior/new" /></Group>}
 
-        <div class="mcard"><Card title="Theme">
-          <div class="themes">{themes.map(t => {
-            const v = themeVars(s.settings, t.id);
-            return <div key={t.id} class={'theme ' + (s.settings.theme === t.id ? 'on' : '')} style={{ background: v.bg, color: v.text, borderColor: s.settings.theme === t.id ? v.acc : v.line }}
-              onClick={() => saveSettings({ theme: t.id })}>
-              <i style={{ background: v.acc }} />{t.name}
-              {t.custom ? <a class="tedit" style={{ color: v.acc2 }} href={'#/theme/' + t.id} onClick={e => e.stopPropagation()}>edit</a> : null}
-            </div>;
-          })}</div>
-          <a class="btn" href="#/theme/new">+ Make your own</a>
-        </Card></div>
+      <Sect title="Appearance" />
+      <Group>
+        {themes.map(t => {
+          const v = themeVars(s.settings, t.id);
+          return <Row key={t.id} onClick={() => saveSettings({ theme: t.id })} left={<span class="dot" style={{ background: v.acc, width: '14px', height: '14px' }} />}
+            k={t.name} right={<>{t.custom ? <a class="acc" style={{ fontSize: '15px' }} href={'#/theme/' + t.id} onClick={e => e.stopPropagation()}>Edit</a> : null}
+              {s.settings.theme === t.id ? <Check size={20} class="acc" /> : null}</>} />;
+        })}
+        <Row k="Make your own" href="#/theme/new" />
+        <Row k="Home layout" href="#/layout" />
+      </Group>
 
-        <div class="mcard"><Card title="Layout">
-          <p class="muted">Choose and reorder the home screen cards, and what shows in the flight list.</p>
-          <a class="btn" href="#/layout">Edit layout</a>
-        </Card></div>
+      <Sect title="Settings" />
+      <Group>
+        <label class="row"><span class="k">Default sim length</span>
+          <input class="v" defaultValue={hm(s.settings.simMinutes)} onBlur={e => { const m = toMin((e.target as HTMLInputElement).value); if (m) saveSettings({ simMinutes: m }); }} /></label>
+        <label class="row"><span class="k">Home base</span>
+          <input class="v caps" maxLength={3} defaultValue={s.settings.base || 'DXB'} onBlur={e => { const b = (e.target as HTMLInputElement).value.trim().toUpperCase(); if (b.length === 3) saveSettings({ base: b }); }} /></label>
+      </Group>
 
-        <div class="mcard"><Card title="Settings">
-          <Field label="Default sim session length (h:mm)">
-            <input defaultValue={hm(s.settings.simMinutes)} onBlur={e => { const m = toMin((e.target as HTMLInputElement).value); if (m) saveSettings({ simMinutes: m }); }} />
-          </Field>
-          <Field label="Aircraft type names (EK code = name, one per line)">
-            <textarea rows={3} defaultValue={typeLines} onBlur={e => {
-              const o: Record<string, string> = {};
-              for (const l of (e.target as HTMLTextAreaElement).value.split('\n')) { const [k, v] = l.split('=').map(x => x.trim()); if (k && v) o[k] = v; }
-              saveSettings({ typeNames: o });
-            }} />
-          </Field>
-        </Card></div>
+      <Sect title="Backup" />
+      <Group>
+        <Row k="Save backup" onClick={backup} />
+        <Row k="Restore backup" onClick={() => restoreRef.current?.click()} />
+        <Row k="Export CSV" onClick={csv} />
+      </Group>
+      <input ref={restoreRef} type="file" accept=".json,application/json" hidden onChange={restore} />
 
-        <div class="mcard"><Card title="Backup">
-          <p class="muted">Your logbook is stored in your account and on every signed-in device. A backup file is an extra copy you keep yourself.</p>
-          <div class="btns">
-            <button class="btn" onClick={backup}>Save backup</button>
-            <button class="btn" onClick={() => restoreRef.current?.click()}>Restore backup</button>
-            <button class="btn" onClick={csv}>Export CSV</button>
-          </div>
-          <input ref={restoreRef} type="file" accept=".json,application/json" hidden onChange={restore} />
-        </Card></div>
-
-        <div class="mcard"><Card title="Account">
-          <dl class="kv">
-            {s.settings.me ? <><dt>Pilot</dt><dd>{s.settings.me.name} · {s.settings.me.id}</dd></> : null}
-            <dt>Signed in as</dt><dd>{s.user?.email}</dd>
-            <dt>Sync</dt><dd>{s.pending ? 'Changes waiting to sync' : s.fromCache ? 'Offline copy' : 'Up to date'}</dd>
-            <dt>Records</dt><dd>{Object.keys(s.flights).length} flights · {Object.keys(s.sims).length} sims · {Object.keys(s.pilots).length} pilots</dd>
-            <dt>Version</dt><dd>{__APP_VERSION__}</dd>
-          </dl>
-          <div class="btns" style={{ marginTop: '12px' }}>
-            <button class="btn" onClick={() => confirm('Sign out on this device? Your data stays in your account.') && signOut(auth!)}>Sign out</button>
-            <button class="btn danger" onClick={erase}>Erase everything</button>
-          </div>
-        </Card></div>
-      </div>
+      <Sect title="Account" />
+      <Group>
+        <Row k={s.settings.me?.name || 'Signed in'} s={s.user?.email} v={s.pending ? 'Syncing' : 'Synced'} />
+        <Row k="Sign out" onClick={() => { if (confirm('Sign out on this device?')) signOut(auth!); }} />
+        <Row k="Erase everything" danger onClick={erase} />
+      </Group>
+      <div class="lbl" style={{ textAlign: 'center', margin: '24px 0' }}>{__APP_VERSION__}</div>
     </Page>
   );
 }

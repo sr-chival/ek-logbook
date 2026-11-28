@@ -20,7 +20,7 @@ export function ImportButton(p: { label?: string }) {
   };
   return (
     <>
-      <button class="btn pri" disabled={busy} onClick={() => ref.current?.click()}>{busy ? 'Importing…' : p.label || 'Import'}</button>
+      <button class="btn-pill" disabled={busy} onClick={() => ref.current?.click()}>{busy ? 'Importing…' : p.label || 'Import'}</button>
       <input ref={ref} type="file" accept=".xlsx,.xls,.pdf,.json,.txt,application/pdf,application/json,text/plain" hidden onChange={onFile} data-testid="import" />
     </>
   );

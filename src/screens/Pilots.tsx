@@ -1,7 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useStore } from '../lib/store';
-import { fmtDate } from '../lib/time';
-import { Page, Chips, Empty } from '../components/ui';
+import { Page, Chips, Empty, Group, Row, day } from '../components/ui';
 import { buildTrips, tripsWith } from '../lib/trips';
 
 const mem = { q: '', sort: 'count' };
@@ -33,15 +32,14 @@ export function Pilots() {
 
   return (
     <Page title="Pilots">
-      <input type="search" class="search" placeholder="Search name, staff no, notes, tags" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
-      <Chips options={[['count', 'Most flown'], ['recent', 'Recent'], ['name', 'A to Z'], ['rated', 'Rated'], ['notes', 'With notes'], ['trainers', 'Trainers']]} value={sort} onChange={setSort} />
-      {!ps.length ? <Empty>No pilots</Empty> : <div class="list">{ps.map(p => (
-        <a key={p.id} class="li" href={'#/pilot/' + p.id}>
-          <div class="main"><div class="t">{p.name} {p.note ? <span class="dot" /> : null}</div>
-            <div class="s">{[p.rank, p.grade, p.id, p.last ? 'last ' + fmtDate(p.last) : '', p.note?.split('\n')[0]].filter(Boolean).join(' · ')}</div></div>
-          <div class="r"><div class="t">{p.n}</div><div class="s acc">{'★'.repeat(p.rating || 0)}</div></div>
-        </a>))}
-      </div>}
+      <input type="search" class="search" placeholder="Search" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
+      <Chips options={[['count', 'Most flown'], ['recent', 'Recent'], ['name', 'A to Z'], ['rated', 'Rated'], ['notes', 'Notes'], ['trainers', 'Trainers']]} value={sort} onChange={setSort} />
+      {!ps.length ? <Empty>No pilots</Empty> : <Group>{ps.slice(0, 300).map(p => (
+        <Row key={p.id} href={'#/pilot/' + p.id}
+          k={<>{p.name}{p.rating ? <span style={{ color: '#ffcc00' }}> {'★'.repeat(p.rating)}</span> : null}</>}
+          s={p.note ? p.note.split('\n')[0] : [p.grade || p.rank, p.last ? day(p.last) : ''].filter(Boolean).join(' · ')}
+          v={p.n || ''} />))}
+      </Group>}
     </Page>
   );
 }
