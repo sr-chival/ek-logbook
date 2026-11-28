@@ -13,7 +13,15 @@ const same = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
 export interface ImportResult { kind: 'flights' | 'training' | 'roster'; added: number; updated: number; unchanged: number; extra?: string }
 
 export async function importFile(file: File): Promise<ImportResult> {
-  if (/\.json$/i.test(file.name) || file.type === 'application/json') return importRoster(JSON.parse(await file.text()));
+  // iPhone Files can rename or retype downloads, so detect by content: xlsx starts with "PK", a roster file with "{"
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (head[0] === 0x50 && head[1] === 0x4b) return importWorkbook(file);
+  const text = (await file.text()).replace(/^\uFEFF/, '').trim();
+  if (text.startsWith('{')) {
+    let d: any;
+    try { d = JSON.parse(text); } catch { throw new Error('Roster file is damaged. Download it again.'); }
+    return importRoster(d);
+  }
   return importWorkbook(file);
 }
 

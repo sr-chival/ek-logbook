@@ -21,7 +21,7 @@ export function ImportButton(p: { label?: string }) {
   return (
     <>
       <button class="btn pri" disabled={busy} onClick={() => ref.current?.click()}>{busy ? 'Importing…' : p.label || 'Import EK report'}</button>
-      <input ref={ref} type="file" accept=".xlsx,.xls,.json,application/json" hidden onChange={onFile} data-testid="import" />
+      <input ref={ref} type="file" accept=".xlsx,.xls,.json,.txt,application/json,text/plain" hidden onChange={onFile} data-testid="import" />
     </>
   );
 }
