@@ -9,29 +9,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Logbook">
-<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<script>
+  // apply the last used theme before anything renders, so there is no flash
+  try { var v = JSON.parse(localStorage.getItem('theme-vars') || 'null'); if (v) for (var k in v) document.documentElement.style.setProperty('--' + k, v[k]); } catch (e) {}
+</script>
 </head>
 <body>
-<header id="top">
-  <button id="back" class="iconbtn" hidden aria-label="Back">&#8249;</button>
-  <h1 id="title">Logbook</h1>
-  <div id="topact"></div>
-</header>
-<main id="view"></main>
-<nav id="tabs">
-  <a href="#/" data-tab="home"><span class="ti">&#9673;</span>Home</a>
-  <a href="#/flights" data-tab="flights"><span class="ti">&#9992;</span>Flights</a>
-  <a href="#/pilots" data-tab="pilots"><span class="ti">&#9786;</span>Pilots</a>
-  <a href="#/more" data-tab="more"><span class="ti">&#8943;</span>More</a>
-</nav>
+<div id="app"></div>
 <div id="toast" hidden></div>
-<input type="file" id="fileXlsx" accept=".xlsx,.xls" hidden>
-<input type="file" id="fileJson" accept=".json,application/json" hidden>
-<script src="xlsx.full.min.js"></script>
-<script src="sdc.js"></script>
-<script src="app.js"></script>
+<script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

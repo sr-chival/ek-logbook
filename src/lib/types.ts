@@ -1,0 +1,106 @@
+// Data model. Everything lives under users/{uid}/... in Firestore.
+// Fields marked "imported" are owned by the EK import and may be overwritten on re-import.
+// Fields marked "mine" are only ever written by the user and are never touched by an import.
+
+export interface CrewMember { name: string; id: string; rank: string }
+
+export interface Flight {
+  id: string;
+  // imported
+  date: string;            // YYYY-MM-DD
+  type: string;            // EK type code, e.g. "388"
+  flt: string;
+  reg: string;
+  from: string;
+  to: string;
+  atd: string;             // HH:MM UTC
+  ata: string;
+  block: number;           // minutes
+  stick: number;           // minutes
+  tko: boolean;
+  ldg: boolean;
+  sdc: string[];
+  crew: CrewMember[];
+  role: string;            // my rank on this flight (FO, CA, SFO...)
+  src: 'ek' | 'manual';
+  // mine
+  note?: string;
+  tags?: string[];
+  star?: boolean;
+  updatedAt?: number;
+}
+
+export interface Sim {
+  id: string;
+  // imported
+  date: string;
+  event: string;
+  fleet: string;           // A380, B777...
+  rank: string;
+  category: string;        // RECURRENT, RE-QUALIFICATION...
+  footprint: string;
+  device: string;          // FFS | FBS
+  result: string;
+  status: string;
+  trainer?: { name: string; id: string; grade: string };
+  src: 'ek' | 'manual';
+  // mine
+  minutes?: number | null; // null = use default sim length from settings
+  note?: string;
+  tags?: string[];
+  star?: boolean;
+  updatedAt?: number;
+}
+
+// Training events done in the aircraft (line checks, LEoC...). Shown on the matching flight by date.
+export interface TrainingEvent {
+  id: string;
+  date: string;
+  event: string;
+  fleet: string;
+  category: string;
+  result: string;
+  status: string;
+  trainer?: { name: string; id: string; grade: string };
+}
+
+export interface Pilot {
+  id: string;
+  name: string;
+  rank?: string;
+  grade?: string;          // trainer grade (TRE, TRI, SFI...)
+  // mine
+  note?: string;
+  rating?: number;
+  tags?: string[];
+  updatedAt?: number;
+}
+
+export interface Prior {
+  id: string;
+  label: string;
+  from: string;
+  to: string;
+  minutes: number;
+  type: string;            // aircraft type(s), free text
+  role: string;            // PIC / SIC / Student / Mixed
+  landings?: number;
+  note?: string;
+  updatedAt?: number;
+}
+
+export interface CustomTheme { id: string; name: string; vars: Record<string, string> }
+
+export interface HomeCard { id: string; hidden?: boolean }
+
+export interface Settings {
+  schemaVersion: number;
+  theme: string;
+  customThemes: CustomTheme[];
+  homeCards: HomeCard[];
+  listFields: string[];
+  simMinutes: number;
+  me?: { id: string; name: string; rank: string };
+  typeNames: Record<string, string>;
+  updatedAt?: number;
+}

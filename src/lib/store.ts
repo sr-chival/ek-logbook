@@ -1,0 +1,151 @@
+// App state, kept in sync with Firestore. Firestore's offline cache makes every read and write work
+// with no connection; changes sync automatically when back online.
+import { useEffect, useState } from 'preact/hooks';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, getDocs, type Unsubscribe,
+} from 'firebase/firestore';
+import { auth, db } from './firebase';
+import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings } from './types';
+import { DEFAULT_HOME_CARDS, DEFAULT_LIST_FIELDS } from './config';
+
+export const SCHEMA_VERSION = 1;
+
+export const DEFAULT_SETTINGS: Settings = {
+  schemaVersion: SCHEMA_VERSION,
+  theme: 'night',
+  customThemes: [],
+  homeCards: DEFAULT_HOME_CARDS.map(id => ({ id })),
+  listFields: DEFAULT_LIST_FIELDS,
+  simMinutes: 240,
+  typeNames: { '388': 'A380', '77W': 'B777-300ER', '359': 'A350-900' },
+};
+
+export type Coll = 'flights' | 'sims' | 'events' | 'pilots' | 'prior';
+export const COLLS: Coll[] = ['flights', 'sims', 'events', 'pilots', 'prior'];
+
+export interface State {
+  authReady: boolean;
+  user: User | null;
+  loaded: boolean;              // first snapshot of every collection received
+  pending: boolean;             // local writes not yet on the server
+  fromCache: boolean;           // data came from the offline cache (no server contact yet)
+  flights: Record<string, Flight>;
+  sims: Record<string, Sim>;
+  events: Record<string, TrainingEvent>;
+  pilots: Record<string, Pilot>;
+  prior: Record<string, Prior>;
+  settings: Settings;
+}
+
+const empty = (): State => ({
+  authReady: false, user: null, loaded: false, pending: false, fromCache: true,
+  flights: {}, sims: {}, events: {}, pilots: {}, prior: {}, settings: { ...DEFAULT_SETTINGS },
+});
+
+export let state: State = empty();
+const listeners = new Set<() => void>();
+let raf = 0;
+function emit() {
+  // batch many snapshot callbacks into one render
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; listeners.forEach(l => l()); });
+}
+function set(p: Partial<State>) { state = { ...state, ...p }; emit(); }
+
+export function useStore(): State {
+  const [, force] = useState(0);
+  useEffect(() => { const l = () => force(n => n + 1); listeners.add(l); return () => { listeners.delete(l); }; }, []);
+  return state;
+}
+
+/* ---------- subscription ---------- */
+let unsubs: Unsubscribe[] = [];
+const meta: Record<string, { pending: boolean; cache: boolean; loaded: boolean }> = {};
+
+function updateMeta() {
+  const v = Object.values(meta);
+  set({
+    pending: v.some(m => m.pending),
+    fromCache: v.some(m => m.cache),
+    loaded: v.length === COLLS.length + 1 && v.every(m => m.loaded),
+  });
+}
+
+const userPath = (...p: string[]) => ['users', state.user!.uid, ...p].join('/');
+
+function start(uid: string) {
+  stop();
+  for (const c of COLLS) {
+    unsubs.push(onSnapshot(collection(db!, 'users', uid, c), { includeMetadataChanges: true }, snap => {
+      const map: Record<string, any> = {};
+      snap.forEach(d => { map[d.id] = { ...d.data(), id: d.id }; });
+      meta[c] = { pending: snap.metadata.hasPendingWrites, cache: snap.metadata.fromCache, loaded: true };
+      state = { ...state, [c]: map };
+      updateMeta();
+    }, err => console.error(c, err)));
+  }
+  unsubs.push(onSnapshot(doc(db!, 'users', uid, 'meta', 'settings'), { includeMetadataChanges: true }, snap => {
+    const s = { ...DEFAULT_SETTINGS, ...(snap.data() as Partial<Settings> | undefined) };
+    meta.settings = { pending: snap.metadata.hasPendingWrites, cache: snap.metadata.fromCache, loaded: true };
+    state = { ...state, settings: s };
+    updateMeta();
+    if (snap.exists() && (s.schemaVersion || 0) < SCHEMA_VERSION) migrate(s);
+  }, err => console.error('settings', err)));
+}
+function stop() {
+  unsubs.forEach(u => u()); unsubs = [];
+  for (const k of Object.keys(meta)) delete meta[k];
+}
+
+if (auth) {
+  onAuthStateChanged(auth, user => {
+    if (user) { state = { ...empty(), authReady: true, user }; start(user.uid); emit(); }
+    else { stop(); set({ ...empty(), authReady: true }); }
+  });
+} else {
+  state.authReady = true;
+}
+
+/* ---------- migrations ----------
+ * When the data shape changes, bump SCHEMA_VERSION and add a step here that upgrades old data in place.
+ * Never delete user data in a migration. */
+function migrate(s: Settings) {
+  // v0 -> v1: nothing to convert yet, just stamp the version.
+  saveSettings({ schemaVersion: SCHEMA_VERSION, homeCards: s.homeCards });
+}
+
+/* ---------- writes ----------
+ * Writes are fire-and-forget: Firestore applies them locally at once (UI updates offline) and the promise
+ * only resolves when the server confirms, which may be much later. */
+function warn(e: unknown) { console.error(e); }
+
+export function patch<T extends Coll>(c: T, id: string, data: Record<string, unknown>) {
+  setDoc(doc(db!, userPath(c, id)), { ...data, updatedAt: Date.now() }, { merge: true }).catch(warn);
+}
+export function remove(c: Coll, id: string) { deleteDoc(doc(db!, userPath(c, id))).catch(warn); }
+export function saveSettings(p: Partial<Settings>) {
+  setDoc(doc(db!, userPath('meta', 'settings')), { ...p, updatedAt: Date.now() }, { merge: true }).catch(warn);
+}
+
+/** Many writes, chunked into batches. Each item is merged into its doc. */
+export async function bulk(items: { c: Coll; id: string; data: Record<string, unknown> }[]) {
+  for (let i = 0; i < items.length; i += 400) {
+    const b = writeBatch(db!);
+    for (const it of items.slice(i, i + 400)) b.set(doc(db!, userPath(it.c, it.id)), it.data, { merge: true });
+    b.commit().catch(warn); // don't await: offline commits resolve only once online
+  }
+}
+
+export async function eraseAll() {
+  for (const c of COLLS) {
+    const snap = await getDocs(collection(db!, userPath(c)));
+    const ids = snap.docs.map(d => d.id);
+    for (let i = 0; i < ids.length; i += 400) {
+      const b = writeBatch(db!);
+      ids.slice(i, i + 400).forEach(id => b.delete(doc(db!, userPath(c, id))));
+      b.commit().catch(warn);
+    }
+  }
+  setDoc(doc(db!, userPath('meta', 'settings')), { ...DEFAULT_SETTINGS, updatedAt: Date.now() }).catch(warn);
+}

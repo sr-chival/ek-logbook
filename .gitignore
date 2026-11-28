@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-emu/
+e2e-shots/
+*.log
+# never commit real logbook exports or backups: this repo is public
+*.xlsx
+*.xls
+logbook-backup-*.json
