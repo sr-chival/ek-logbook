@@ -42,6 +42,11 @@ and years, so keep the code easy to change and never break or lose existing data
 - Crew seats: each crew member has `pos` op/aug. You flew with whoever shares your pos on that sector.
   Old EK flights have no seats: my seat is inferred (stick < block = augmenting), others count as all crew
   until the owner sets Op/Aug on the flight screen.
+- Ratings are private: half stars, hidden by default, revealed by long-pressing a pilot title, hidden again when the
+  app goes to the background (`lib/privacy.ts`). Pilot note previews are hidden in lists too.
+- ULR: `isUlr()` = the flight's `ulr` switch, else block >= 16:00 for old flights.
+- Flight search: every word must match. `ek7`/`7` = exact flight number, a known 3-letter airport = exact from/to.
+- No zoom (pinch or double tap).
 - The owner logs every flight by hand in the app. EK imports are the backup path and must merge, not duplicate
   (same id format, plus a +-1 day twin match for manual flights in `importer.ts`).
 

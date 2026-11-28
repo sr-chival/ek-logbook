@@ -3,7 +3,7 @@ import { Plus } from 'lucide-preact';
 import { useStore, patch, remove } from '../lib/store';
 import { hm, toMin, today, MON } from '../lib/time';
 import { myPos } from '../lib/trips';
-import { sortFlights } from '../lib/stats';
+import { sortFlights, isUlr } from '../lib/stats';
 import { Page, Empty, go, toast } from '../components/ui';
 import type { CrewMember, Flight } from '../lib/types';
 
@@ -41,7 +41,7 @@ export function FlightEdit(p: { id: string }) {
       date: f?.date || roster?.date || today(), flt: f?.flt ? String(+f.flt || f.flt) : roster ? String(+roster.flt) : '', type: f?.type || roster?.type || '388', reg: f?.reg || '',
       from: f?.from || roster?.from || 'DXB', to: f?.to || roster?.to || '', atd: f?.atd || roster?.std || '', ata: f?.ata || roster?.sta || '',
       block: hm(f?.block ?? roster?.block ?? 0), stick: hm(f?.stick ?? roster?.block ?? 0), stickTouched: !!f && f.stick !== f.block,
-      tko: !!f?.tko, ldg: !!f?.ldg, role: f?.role || me?.rank || 'FO', seat, rows,
+      tko: !!f?.tko, ldg: !!f?.ldg, ulr: f ? isUlr(f) : (roster?.block || 0) >= 16 * 60, role: f?.role || me?.rank || 'FO', seat, rows,
     };
   });
   if (!isNew && !existing) return <Page title="Flight" back="#/flights"><Empty>Not found</Empty></Page>;
@@ -94,7 +94,7 @@ export function FlightEdit(p: { id: string }) {
     }
     patch('flights', id, {
       date: v.date, flt, type: v.type.trim(), reg: v.reg.trim().toUpperCase(), from, to, atd: v.atd, ata: v.ata,
-      block: toMin(v.block), stick: toMin(v.stick), tko: v.tko, ldg: v.ldg, role: v.role.trim().toUpperCase(), crew,
+      block: toMin(v.block), stick: toMin(v.stick), tko: v.tko, ldg: v.ldg, ulr: v.ulr, role: v.role.trim().toUpperCase(), crew,
       ...(isNew ? { src: 'manual', sdc: [] } : {}),
     });
     for (const c of crew) if (c.id !== me?.id && !s.pilots[c.id]) patch('pilots', c.id, { id: c.id, name: c.name, rank: c.rank });
@@ -128,13 +128,19 @@ export function FlightEdit(p: { id: string }) {
       <div class="group">
         <div class="row"><span class="k me">{me?.name || 'Me'}</span><span class="rank">{v.role}</span><Seat value={v.seat} onChange={setSeat} /></div>
         {v.rows.map((r, i) => (
-          <div key={i} class="row">
-            <input class="crewname" list="pilots" value={r.name} placeholder={i === 0 ? 'Captain' : 'Name'}
-              onInput={e => setRow(i, { name: (e.target as HTMLInputElement).value, id: '' })} onChange={e => pickPilot(i, (e.target as HTMLInputElement).value)} />
-            <select class="rank" value={r.rank} onChange={e => setRow(i, { rank: (e.target as HTMLSelectElement).value })}>
-              <option>CA</option><option>FO</option><option>SFO</option>
-            </select>
-            <Seat value={r.pos} onChange={pos => setRow(i, { pos })} />
+          <div key={i} class="row crew2">
+            <div class="top2">
+              <input class="crewname" list="pilots" value={r.name} placeholder={i === 0 ? 'Captain' : 'Name'}
+                onInput={e => { const name = (e.target as HTMLInputElement).value; const known = s.pilots[r.id]; setRow(i, { name, id: known && known.name !== name ? '' : r.id }); }} onChange={e => pickPilot(i, (e.target as HTMLInputElement).value)} />
+              <Seat value={r.pos} onChange={pos => setRow(i, { pos })} />
+            </div>
+            <div class="bot2">
+              <input class="bare" value={r.id.startsWith('x-') ? '' : r.id} placeholder="Staff no." inputMode="numeric"
+                onInput={e => { const id = (e.target as HTMLInputElement).value.trim(); const pl = s.pilots[id]; setRow(i, pl ? { id, name: pl.name, rank: pl.rank || r.rank } : { id }); }} />
+              <select class="rank" value={r.rank} onChange={e => setRow(i, { rank: (e.target as HTMLSelectElement).value })}>
+                <option>CA</option><option>FO</option><option>SFO</option>
+              </select>
+            </div>
           </div>
         ))}
         {v.rows.length < 3 ? <button class="row" onClick={addRow}><Plus size={20} class="acc" /><span class="k acc">Add pilot</span></button> : null}
@@ -142,6 +148,7 @@ export function FlightEdit(p: { id: string }) {
 
       <div style={{ height: "24px" }} />
       <div class="group">
+        <label class="row"><span class="k">ULR</span><input type="checkbox" class="switch" checked={v.ulr} onChange={e => set({ ulr: (e.target as HTMLInputElement).checked })} /></label>
         <label class="row"><span class="k">Take off</span><input type="checkbox" class="switch" checked={v.tko} onChange={e => set({ tko: (e.target as HTMLInputElement).checked })} /></label>
         <label class="row"><span class="k">Landing</span><input type="checkbox" class="switch" checked={v.ldg} onChange={e => set({ ldg: (e.target as HTMLInputElement).checked })} /></label>
       </div>

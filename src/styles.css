@@ -145,7 +145,7 @@ a.li:active { background: var(--card2); }
 .chips button { flex: none; padding: 7px 14px; border-radius: 999px; border: 0; background: var(--card); cursor: pointer; font-size: 15px; color: var(--mute); }
 .chips button.on { background: var(--text); color: var(--bg); }
 .check { padding: 6px 0; } .check .s { font-size: 15px; color: var(--mute); }
-input:not([type=checkbox]):not([type=color]):not(.v):not(.crewname), textarea, select:not(.rank) {
+input:not([type=checkbox]):not([type=color]):not(.v):not(.crewname):not(.bare), textarea, select:not(.rank) {
   width: 100%; background: var(--card); border: 0; border-radius: var(--r-sm); padding: 12px 14px; outline: none; font-size: 17px; }
 textarea { resize: vertical; line-height: 1.45; }
 .caps { text-transform: uppercase; }
@@ -195,3 +195,26 @@ button:active { animation: pop .18s ease-out; }
 .row input[type=date].v::-webkit-calendar-picker-indicator { display: none; }
 label.row { cursor: text; }
 .crewname::-webkit-calendar-picker-indicator { display: none !important; }
+
+/* no zoom: double tap and pinch are disabled (main.tsx blocks the pinch gesture) */
+html { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+
+/* filter panel */
+.searchbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.searchbar input { flex: 1; margin: 0 !important; }
+.fbtn { background: var(--card); border: 0; border-radius: var(--r-sm); height: 46px; padding: 0 14px; color: var(--acc); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex: none; }
+.fbtn .count { background: var(--acc); color: var(--onacc); border-radius: 999px; font-size: 12px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
+
+/* half stars */
+.stars2 { display: inline-flex; gap: 6px; margin: 14px 4px 0; }
+.stars2 .st { position: relative; width: 30px; height: 30px; cursor: pointer; }
+.stars2 .st svg { position: absolute; inset: 0; }
+.stars2 .st .half { position: absolute; inset: 0; overflow: hidden; }
+.rate { color: #ffcc00; font-size: 15px; font-weight: 600; }
+
+/* crew rows in the log form: name + seat on top, staff no + rank below */
+.crew2 { display: block; }
+.crew2 .top2 { display: flex; align-items: center; gap: 10px; }
+.crew2 .bot2 { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.crew2 .bot2 input { background: none; border: 0; outline: none; padding: 0; font-size: 15px; color: var(--mute); width: 120px; }

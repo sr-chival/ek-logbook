@@ -6,7 +6,7 @@ export function go(hash: string, replace = false) {
   if (replace) location.replace(hash); else location.hash = hash;
 }
 
-export function Page(p: { title: string; back?: string; backLabel?: string; actions?: ComponentChildren; sub?: ComponentChildren; children: ComponentChildren }) {
+export function Page(p: { title: string; back?: string; backLabel?: string; actions?: ComponentChildren; sub?: ComponentChildren; titleProps?: Record<string, any>; children: ComponentChildren }) {
   const goBack = () => (history.length > 1 ? history.back() : go(p.back!));
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => { const h = () => setScrolled(scrollY > 40); addEventListener('scroll', h, { passive: true }); return () => removeEventListener('scroll', h); }, []);
@@ -20,7 +20,7 @@ export function Page(p: { title: string; back?: string; backLabel?: string; acti
         {p.actions}
       </header>
       <main>
-        <h1 class="title">{p.title}</h1>
+        <h1 class="title" {...(p.titleProps || {})}>{p.title}</h1>
         {p.sub ? <div class="subtitle">{p.sub}</div> : null}
         {p.children}
       </main>
@@ -86,10 +86,24 @@ export function TagInput(p: { value?: string[]; onSave: (v: string[]) => void; p
     onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />;
 }
 
+const STAR = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z';
+/** 0 to 5 in half steps. Tap the left half of a star for a half. Tap the current value again to clear. */
 export function Stars(p: { value?: number; onChange: (v: number) => void }) {
+  const v = p.value || 0;
+  const pick = (i: number, e: MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const n = e.clientX - r.left < r.width / 2 ? i - 0.5 : i;
+    p.onChange(n === v ? 0 : n);
+  };
   return (
-    <div class="stars">
-      {[1, 2, 3, 4, 5].map(i => <button key={i} aria-label={`${i} stars`} class={(p.value || 0) >= i ? 'on' : ''} onClick={() => p.onChange(p.value === i ? 0 : i)}>★</button>)}
+    <div class="stars2">
+      {[1, 2, 3, 4, 5].map(i => (
+        <span key={i} class="st" onClick={e => pick(i, e as any)} aria-label={`${i} stars`}>
+          <svg viewBox="0 0 24 24" width="30" height="30"><path d={STAR} fill="#3a3a3c" /></svg>
+          {v >= i - 0.5 ? <span class="half" style={{ width: v >= i ? '100%' : '50%' }}>
+            <svg viewBox="0 0 24 24" width="30" height="30"><path d={STAR} fill="#ffcc00" /></svg></span> : null}
+        </span>
+      ))}
     </div>
   );
 }

@@ -81,7 +81,9 @@ const pilotUrl = A.url();
 await A.fill('textarea', 'Great captain, likes a short brief');
 await A.locator('textarea').blur(); await A.waitForTimeout(800);
 await A.goto(URL + '#/pilots'); await A.waitForTimeout(500);
-check((await text(A)).includes('Great captain'), 'offline: pilot note saved locally');
+check(!(await text(A)).includes('Great captain'), 'private: pilot note not shown in the list');
+await A.goto(pilotUrl); await A.waitForTimeout(500);
+check((await A.locator('textarea').inputValue()) === 'Great captain, likes a short brief', 'offline: pilot note saved locally');
 await shot(A, 'phone-offline-pilots');
 
 await B.goto(pilotUrl.replace(/^.*#/, URL + '#')); await B.waitForTimeout(1500);

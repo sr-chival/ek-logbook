@@ -26,6 +26,7 @@ export interface Flight {
   role: string;            // my rank on this flight (FO, CA, SFO...)
   src: 'ek' | 'manual';
   // mine
+  ulr?: boolean;
   note?: string;
   tags?: string[];
   star?: boolean;

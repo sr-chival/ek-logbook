@@ -72,3 +72,6 @@ export function computeStats(flights: Flight[], prior: Prior[], sims: Sim[], s: 
     lastSim: sims.map(x => x.date).sort().reverse()[0] as string | undefined,
   };
 }
+
+/** ULR: set by me when logging; old flights count as ULR from 16:00 block. */
+export const isUlr = (f: Flight) => f.ulr ?? f.block >= 16 * 60;

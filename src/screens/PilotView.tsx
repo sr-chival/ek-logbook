@@ -3,9 +3,12 @@ import { hm } from '../lib/time';
 import { sortFlights, sortByDate, sum } from '../lib/stats';
 import { Page, AutoText, TagInput, Stars, Empty, Sect, Group, Row, day } from '../components/ui';
 import { buildTrips, pairedWith } from '../lib/trips';
+import { useRatingsShown, useLongPress } from '../lib/privacy';
 
 export function PilotView(p: { id: string }) {
   const s = useStore();
+  const shown = useRatingsShown();
+  const lp = useLongPress();
   const pl = s.pilots[p.id];
   if (!pl) return <Page title="Pilot" back="#/pilots"><Empty>Pilot not found</Empty></Page>;
   const meId = s.settings.me?.id;
@@ -16,14 +19,14 @@ export function PilotView(p: { id: string }) {
   const sims = sortByDate(s.sims).filter(x => x.trainer?.id === p.id);
   const checks = sortByDate(s.events).filter(x => x.trainer?.id === p.id);
   return (
-    <Page title={pl.name} sub={[pl.grade || pl.rank, pl.id].filter(Boolean).join(' · ')} back="#/pilots">
+    <Page title={pl.name} titleProps={lp} sub={[pl.grade || pl.rank, pl.id].filter(Boolean).join(' · ')} back="#/pilots">
       <div class="cols">
         <div>
           <Group class="stat2">
             <div><div class="lbl">Trips</div><div class="n">{tripCount}</div></div>
             <div><div class="lbl">Block</div><div class="n">{hm(sum(paired, f => f.block))}</div></div>
           </Group>
-          <Stars value={pl.rating} onChange={r => patch('pilots', pl.id, { rating: r })} />
+          {shown ? <Stars value={pl.rating} onChange={r => patch('pilots', pl.id, { rating: r })} /> : null}
           <Sect title="Notes" />
           <AutoText key={pl.id} value={pl.note} onSave={v => patch('pilots', pl.id, { note: v })} rows={7} placeholder="Notes" />
           <Sect title="Tags" />
