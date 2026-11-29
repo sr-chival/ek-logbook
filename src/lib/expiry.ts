@@ -4,7 +4,7 @@ import { today, daysBetween } from './time';
 
 export const STANDARD: Partial<Expiry>[] = [
   { name: 'Medical' }, { name: 'Licence' }, { name: 'LPC / OPC', link: 'ebt' }, { name: 'Line check', link: 'linecheck' },
-  { name: 'ELP' }, { name: 'Passport' }, { name: 'US visa' }, { name: 'SEP' }, { name: 'DG' }, { name: 'CRM' },
+  { name: 'ELP' }, { name: 'EK ID' }, { name: 'Passport' }, { name: 'US visa' }, { name: 'SEP' }, { name: 'DG' }, { name: 'CRM' },
 ];
 
 const addMonths = (iso: string, m: number) => {

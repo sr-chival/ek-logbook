@@ -7,7 +7,7 @@ import { useRatingsShown, starText } from '../lib/privacy';
 import { gradeLabel } from '../lib/config';
 import { saveSettings } from '../lib/store';
 
-const mem = { q: '', sort: 'count', show: 'all' };
+const mem = { q: '', sort: 'count', show: 'CA' };
 export function Pilots() {
   const s = useStore();
   const shown = useRatingsShown();
@@ -29,6 +29,7 @@ export function Pilots() {
   const ql = q.toLowerCase().trim();
   let ps = Object.values(s.pilots).filter(p => p.id !== s.settings.me?.id).map(p => ({ ...p, ...(agg[p.id] || { n: 0, last: '' }) }));
   if (ql) ps = ps.filter(p => [p.name, p.id, p.note, p.grade, ...(p.tags || [])].join(' ').toLowerCase().includes(ql));
+  if (show === 'CA' || show === 'FO') ps = ps.filter(p => (p.rank === 'SFO' ? 'FO' : p.rank) === show);
   if (show === 'notes') ps = ps.filter(p => p.note);
   if (show === 'trainers') ps = ps.filter(p => p.grade);
   if (show === 'rated' && shown) ps = ps.filter(p => p.rating);
@@ -43,8 +44,8 @@ export function Pilots() {
   };
   ps.sort(cmp[srt] || cmp.count);
   const SORTS: [string, string][] = [['count', 'Most flown'], ['recent', 'Recent'], ['az', 'A to Z'], ['za', 'Z to A'], ...(shown ? [['rateHi', 'Rating high to low'], ['rateLo', 'Rating low to high']] as [string, string][] : [])];
-  const SHOWS: [string, string][] = [['all', 'All pilots'], ['trainers', 'Instructors'], ['notes', 'With notes'], ...(shown ? [['rated', 'Rated']] as [string, string][] : [])];
-  const active = (srt !== 'count' ? 1 : 0) + (show !== 'all' ? 1 : 0);
+  const SHOWS: [string, string][] = [['CA', 'Captains'], ['FO', 'First officers'], ['all', 'All pilots'], ['trainers', 'Instructors'], ['notes', 'With notes'], ...(shown ? [['rated', 'Rated']] as [string, string][] : [])];
+  const active = (srt !== 'count' ? 1 : 0) + (show !== 'CA' ? 1 : 0);
 
   const tick = (on: boolean) => (on ? <Check size={20} class="acc" /> : null);
   return (
@@ -59,7 +60,7 @@ export function Pilots() {
         <Group><label class="row"><span class="k">Ratings</span><input type="checkbox" class="switch" checked={shown} onChange={e => saveSettings({ showRatings: (e.target as HTMLInputElement).checked })} /></label></Group>
         <Sect title="Show" />
         <Group>{SHOWS.map(([k, l]) => <Row key={k} k={l} onClick={() => setShow(k)} right={tick(show === k)} />)}</Group>
-        <div class="sect" style={{ justifyContent: 'center' }}><button onClick={() => { setSort('count'); setShow('all'); setOpen(false); }}>{active ? 'Clear' : 'Done'}</button></div>
+        <div class="sect" style={{ justifyContent: 'center' }}><button onClick={() => { setSort('count'); setShow('CA'); setOpen(false); }}>{active ? 'Clear' : 'Done'}</button></div>
       </> : null}
       {!ps.length ? <Empty>No pilots</Empty> : <Group>{ps.slice(0, 400).map(p => (
         <Row key={p.id} href={'#/pilot/' + p.id}

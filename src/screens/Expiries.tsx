@@ -22,12 +22,17 @@ export function Expiries() {
     const id = 'e_' + x.name!.toLowerCase().replace(/\W+/g, '-');
     return { c: 'expiries' as const, id, data: { id, warn: 60, order: i, ...x } };
   }));
+  // standard items not in the list yet (e.g. ones added in a later version)
+  const have = new Set(Object.values(s.expiries).map(x => x.name.toLowerCase()));
+  const missing = STANDARD.filter(x => !have.has(x.name!.toLowerCase()));
+  const addOne = (x: Partial<Expiry>) => { const id = 'e_' + x.name!.toLowerCase().replace(/\W+/g, '-'); bulk([{ c: 'expiries', id, data: { id, warn: 60, order: STANDARD.indexOf(x), ...x } }]); };
   return (
     <Page title="Expiries" back="#/more" actions={<a class="tbtn bold" href="#/expiry/new">Add</a>}>
       {list.length ? <Group>{list.map(({ x, e }) => <ExpiryRow key={x.id} x={x} e={e} />)}</Group> : <>
         <Empty>No expiries yet</Empty>
-        <Group><Row k="Add the standard list" s="Medical, licence, LPC/OPC, line check, ELP, passport, visa, SEP, DG, CRM" onClick={addStandard} /></Group>
+        <Group><Row k="Add the standard list" s="Medical, licence, LPC/OPC, line check, ELP, EK ID, passport, visa, SEP, DG, CRM" onClick={addStandard} /></Group>
       </>}
+      {list.length && missing.length ? <div style={{ marginTop: '24px' }}><Group>{missing.map(x => <Row key={x.name} k={<span class="acc">Add {x.name}</span>} onClick={() => addOne(x)} />)}</Group></div> : null}
     </Page>
   );
 }
