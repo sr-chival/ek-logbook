@@ -6,6 +6,8 @@ import type { CrewMember } from '../lib/types';
 import { Page, AutoText, TagInput, Empty, Sect, Group, Row, day } from '../components/ui';
 import SDC from '../data/sdc.json';
 import { cityOf } from './Places';
+import { lightMap, fltKey } from '../lib/fltRating';
+import { FltNo, Lights } from '../components/ui';
 
 const sdc = SDC as Record<string, string>;
 
@@ -18,6 +20,10 @@ export function FlightView(p: { id: string }) {
   const checks = Object.values(s.events).filter(e => e.date === f.date);
   const seat = myPos(f, meId);
   const augmented = (f.crew || []).length >= 3;
+  const lights = lightMap(s.places);
+  // the flight number rating is stored on the outstation
+  const base = s.settings.base || 'DXB';
+  const rated = f.to !== base ? f.to : f.from !== base ? f.from : '';
   const setPos = (id: string, pos: 'op' | 'aug') => {
     const c2: CrewMember[] = (f.crew || []).map(c => (c.id === id ? { ...c, pos } : c.id === meId && !c.pos && seat ? { ...c, pos: seat } : c));
     patch('flights', f.id, { crew: c2 });
@@ -54,6 +60,7 @@ export function FlightView(p: { id: string }) {
                 </div> : undefined} />))}
             </Group>
           </> : null}
+          {f.flt && rated ? <Group><Row k={<FltNo flt={f.flt} light={lights[fltKey(f.flt)]} />} right={<Lights value={lights[fltKey(f.flt)]} onChange={v => patch('places', rated, { id: rated, flights: { [fltKey(f.flt)]: v } })} />} /></Group> : null}
           <Sect title="Places" />
           <Group>{[f.from, f.to].filter((a, i, arr) => a !== (s.settings.base || 'DXB') && arr.indexOf(a) === i).map(a => <Row key={a} href={'#/place/' + a} left={<span class="code">{a}</span>} k={cityOf(a) || a} />)}</Group>
           {checks.length ? <>

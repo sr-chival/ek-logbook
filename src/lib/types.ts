@@ -111,6 +111,8 @@ export interface Place {
   id: string;
   layover?: Record<string, string>;
   briefing?: Record<string, string>;
+  rating?: number;                          // destination, 0 to 5 in halves
+  flights?: Record<string, 'g' | 'a' | 'r' | ''>; // flight number (no leading zeros) -> green / amber / red
   updatedAt?: number;
 }
 

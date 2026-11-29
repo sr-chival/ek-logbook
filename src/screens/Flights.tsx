@@ -4,7 +4,8 @@ import { sortFlights, sum, typeName } from '../lib/stats';
 import { pairedWith } from '../lib/trips';
 import { hm, MON, daysAgo } from '../lib/time';
 import { SlidersHorizontal, Check } from 'lucide-preact';
-import { Page, Empty, Sect, Group, Row, day, go } from '../components/ui';
+import { Page, Empty, Sect, Group, Row, day, go, FltNo } from '../components/ui';
+import { lightMap, fltKey } from '../lib/fltRating';
 import { crewType } from '../lib/stats';
 import { buildTrips, turnarounds } from '../lib/trips';
 import TZ from '../data/airportTz.json';
@@ -64,15 +65,17 @@ export function Flights() {
     if (!groups.length || groups[groups.length - 1][0] !== k) groups.push([k, []]);
     groups[groups.length - 1][1].push(f);
   }
+  const lights = lightMap(s.places);
   const sub = (f: Flight) => {
     const parts: string[] = [day(f.date)];
     const capt = pairedWith(f, meId).find(c => c.rank === 'CA');
-    if (fields.includes('flt') && f.flt) parts.push('EK' + +f.flt);
+    const fl = fields.includes('flt') && f.flt;
     if (fields.includes('reg') && f.reg) parts.push(f.reg);
     if (fields.includes('times') && f.atd) parts.push(`${f.atd}z`);
     if (fields.includes('captain') && capt) parts.push(capt.name);
     if (fields.includes('tags') && f.tags?.length) parts.push(f.tags.map(t => '#' + t).join(' '));
-    return parts.join(' · ');
+    const rest = parts.join(' · ');
+    return fl ? <><FltNo flt={f.flt} light={lights[fltKey(f.flt)]} /> · {rest}</> : rest;
   };
 
   return (
@@ -90,7 +93,7 @@ export function Flights() {
       {!q && year === 'all' && filter === 'all' && !open && shown.length ? <>
         <Sect title="To log" />
         <Group>{shown.map(r => (
-          <Row key={r.id} onClick={() => go('#/edit-flight/r:' + encodeURIComponent(r.id))} k={`${r.from} → ${r.to}`} s={`EK${+r.flt} · ${day(r.date)} · ${r.std}z`}
+          <Row key={r.id} onClick={() => go('#/edit-flight/r:' + encodeURIComponent(r.id))} k={`${r.from} → ${r.to}`} s={<><FltNo flt={r.flt} light={lights[fltKey(r.flt)]} /> · {day(r.date)} · {r.std}z</>}
             right={<span class="acc" style={{ fontWeight: 600 }}>Log</span>} />))}
         </Group>
       </> : null}

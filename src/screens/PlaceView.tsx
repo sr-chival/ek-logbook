@@ -1,7 +1,8 @@
 import { useStore, patch } from '../lib/store';
 import { buildTrips } from '../lib/trips';
 import { PLACE_FIELDS } from '../lib/config';
-import { Page, AutoText, Sect, Group, Row, day } from '../components/ui';
+import { Page, AutoText, Sect, Group, Row, day, Stars, Lights, FltNo } from '../components/ui';
+import { fltKey } from '../lib/fltRating';
 import { cityOf, placeIndex } from './Places';
 import TZ from '../data/airportTz.json';
 
@@ -21,6 +22,11 @@ export function PlaceView(p: { code: string }) {
   const info = placeIndex(s)[code];
   const trips = buildTrips(Object.values(s.flights), s.settings.base || 'DXB').filter(t => t.dests.includes(code)).reverse();
   const next = Object.values(s.roster).filter(r => (r.to === code || r.from === code) && r.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  // flight numbers to and from here (flown and rostered), most flown first
+  const fc: Record<string, number> = {};
+  for (const f of Object.values(s.flights)) if ((f.to === code || f.from === code) && f.flt && f.from !== f.to) fc[fltKey(f.flt)] = (fc[fltKey(f.flt)] || 0) + 1;
+  for (const r of Object.values(s.roster)) if (r.to === code || r.from === code) fc[fltKey(r.flt)] = fc[fltKey(r.flt)] || 0;
+  const fltNos = Object.entries(fc).sort((a, b) => b[1] - a[1] || +a[0] - +b[0]);
   const field = (group: 'layover' | 'briefing', key: string, label: string) => (
     <div key={key} class="row note-row">
       <div class="lab">{label}</div>
@@ -36,6 +42,14 @@ export function PlaceView(p: { code: string }) {
             <div><div class="lbl">Visits</div><div class="n">{info?.visits || 0}</div></div>
             <div><div class="lbl">{next ? 'Next' : 'Last'}</div><div class="n" style={{ fontSize: '20px', paddingTop: '4px' }}>{next ? day(next.date) : info?.last ? day(info.last) : 'None'}</div></div>
           </Group>
+          <Stars value={pl?.rating} onChange={r => patch('places', code, { id: code, rating: r })} />
+          {fltNos.length ? <>
+            <Sect title="Flights" />
+            <Group>{fltNos.map(([k, n]) => (
+              <Row key={k} k={<FltNo flt={k} light={pl?.flights?.[k]} />} s={`${n} sector${n === 1 ? '' : 's'}`}
+                right={<Lights value={pl?.flights?.[k]} onChange={v => patch('places', code, { id: code, flights: { [k]: v } })} />} />))}
+            </Group>
+          </> : null}
           <Sect title="Layover" />
           <Group>{PLACE_FIELDS.layover.map(([k, l]) => field('layover', k, l))}</Group>
         </div>

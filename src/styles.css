@@ -232,3 +232,12 @@ textarea.bare::placeholder { color: #5a5a5f; }
   main { max-width: 1100px; padding-left: 32px; padding-right: 32px; }
   .top { max-width: 1100px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
 }
+
+/* green / amber / red flight number rating */
+.lights { display: inline-flex; gap: 10px; flex: none; }
+.lights button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--c); background: none; cursor: pointer; padding: 0; opacity: .55; }
+.lights button.on { background: var(--c); opacity: 1; }
+.fltno { font-weight: 600; padding: 1px 7px; border-radius: 6px; }
+.fltno.g { color: var(--good); background: color-mix(in srgb, var(--good) 18%, transparent); }
+.fltno.a { color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.fltno.r { color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }

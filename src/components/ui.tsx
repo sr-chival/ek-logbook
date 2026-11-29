@@ -170,3 +170,15 @@ export function TimeInput(p: { value: string; onChange: (v: string) => void }) {
     onInput={e => { const el = e.target as HTMLInputElement; const t = typing(el.value); el.value = t; if (valid(t)) p.onChange(t); }}
     onBlur={e => { const el = e.target as HTMLInputElement; const t = finish(el.value); if (valid(t) || t === '') { el.value = t; p.onChange(t); } else el.value = p.value; }} />;
 }
+
+/** Green / amber / red picker. Tap the selected one again to clear. */
+export function Lights(p: { value?: string; onChange: (v: 'g' | 'a' | 'r' | '') => void }) {
+  const opts: ['g' | 'a' | 'r', string][] = [['g', 'var(--good)'], ['a', 'var(--warn)'], ['r', 'var(--bad)']];
+  return <div class="lights">{opts.map(([k, c]) => (
+    <button key={k} aria-label={k} class={p.value === k ? 'on' : ''} style={{ '--c': c } as any} onClick={() => p.onChange(p.value === k ? '' : k)} />
+  ))}</div>;
+}
+
+/** Flight number, coloured by its green / amber / red rating. */
+export const FltNo = (p: { flt: string; light?: string }) =>
+  <span class={p.light ? 'fltno ' + p.light : undefined}>EK{+p.flt || p.flt}</span>;

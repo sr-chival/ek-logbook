@@ -4,7 +4,8 @@ import { HOME_CARDS } from '../lib/config';
 import { computeStats, countBy, sortFlights, sum, sortByDate, recency } from '../lib/stats';
 import { buildTrips, tripsWith, visits } from '../lib/trips';
 import { hm, today, daysBetween, daysAgo, MON } from '../lib/time';
-import { Page, Empty } from '../components/ui';
+import { Page, Empty, FltNo } from '../components/ui';
+import { lightMap, fltKey } from '../lib/fltRating';
 import { ImportButton } from '../components/ImportButton';
 import type { ComponentChildren } from 'preact';
 import { sortedExpiries, ExpiryRow } from './Expiries';
@@ -74,7 +75,7 @@ export function Home() {
       <Sect title="Next flight" />
       <div class="group"><div class="next">
         <div class="k" style={{ flex: 1 }}><a class="route" style={{ color: 'var(--text)', display: 'block' }} href={'#/place/' + (next.to === (s.settings.base || 'DXB') ? next.from : next.to)}>{next.from} → {next.to}</a>
-          <div class="when">EK{+next.flt} · {short(next.date)} · {next.std}z</div></div>
+          <div class="when"><FltNo flt={next.flt} light={lightMap(s.places)[fltKey(next.flt)]} /> · {short(next.date)} · {next.std}z</div></div>
         <a class="btn-pill" href={'#/edit-flight/r:' + encodeURIComponent(next.id)}>Log</a>
       </div></div>
     </> : null,

@@ -51,6 +51,8 @@ and years, so keep the code easy to change and never break or lose existing data
 - Reg field starts as A6E.
 - Flight search: every word must match. `ek7`/`7` = exact flight number, a known 3-letter airport = exact from/to.
 - No zoom (pinch or double tap).
+- Destination rating: half stars on the place doc (`rating`). Flight number rating: green/amber/red in
+  `places/{outstation}.flights[flightNo]` (`lib/fltRating.ts`), shown via `FltNo` wherever a flight number appears.
 - The owner logs every flight by hand in the app. EK imports are the backup path and must merge, not duplicate
   (same id format, plus a +-1 day twin match for manual flights in `importer.ts`).
 

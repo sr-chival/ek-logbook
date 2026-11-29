@@ -4,6 +4,7 @@ import { buildTrips } from '../lib/trips';
 import { daysAgo } from '../lib/time';
 import { Page, Empty, Group, Row, day } from '../components/ui';
 import NAMES from '../data/airportNames.json';
+import { starText } from '../lib/privacy';
 
 export const cityOf = (code: string) => (NAMES as Record<string, string>)[code] || '';
 const mem = { q: '' };
@@ -18,6 +19,7 @@ export function placeIndex(s: ReturnType<typeof useStore>) {
   for (const pl of Object.values(s.places)) {
     const has = [pl.layover, pl.briefing].some(g => g && Object.values(g).some(v => v && v.trim()));
     if (has) get(pl.id).notes = true;
+    else if (pl.rating || Object.values(pl.flights || {}).some(Boolean)) get(pl.id);
   }
   return idx;
 }
@@ -39,7 +41,7 @@ export function Places() {
       {!list.length && !addable ? <Empty>No places</Empty> : <Group>{list.map(p => (
         <Row key={p.code} href={'#/place/' + p.code}
           left={<span class="code">{p.code}</span>}
-          k={<>{cityOf(p.code) || p.code}{p.notes ? <span class="dot acc" style={{ marginLeft: '8px', verticalAlign: 'middle' }} /> : null}</>}
+          k={<>{cityOf(p.code) || p.code}{s.places[p.code]?.rating ? <span class="rate"> {starText(s.places[p.code].rating)}</span> : null}{p.notes ? <span class="dot acc" style={{ marginLeft: '8px', verticalAlign: 'middle' }} /> : null}</>}
           s={p.next ? `Next ${day(p.next)}` : p.last ? `Last ${day(p.last)}` : ''}
           v={p.visits || ''} />))}
       </Group>}
