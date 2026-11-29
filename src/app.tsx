@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { House, Plane, MapPin, Users, Ellipsis } from 'lucide-preact';
 import { Places } from './screens/Places';
+import { Brief } from './screens/Brief';
 import { Expiries } from './screens/Expiries';
 import { ExpiryEdit } from './screens/ExpiryEdit';
 import { PlaceView } from './screens/PlaceView';
@@ -34,7 +35,7 @@ const TABS = [
   ['pilots', 'pilots', 'Pilots', Users], ['more', 'more', 'More', Ellipsis],
 ] as const;
 const TAB_OF: Record<string, string> = {
-  '': 'home', flights: 'flights', flight: 'flights', 'edit-flight': 'flights', training: 'more', sim: 'more', 'edit-sim': 'more', places: 'places', place: 'places', expiries: 'more', expiry: 'more',
+  '': 'home', flights: 'flights', flight: 'flights', 'edit-flight': 'flights', training: 'more', sim: 'more', 'edit-sim': 'more', places: 'places', place: 'places', brief: 'places', expiries: 'more', expiry: 'more',
   pilots: 'pilots', pilot: 'pilots', 'pilot-edit': 'pilots', more: 'more', prior: 'more', theme: 'more', layout: 'more',
 };
 
@@ -64,6 +65,7 @@ export function App() {
       case 'expiries': return <Expiries />;
       case 'expiry': return <ExpiryEdit id={a} />;
       case 'place': return <PlaceView code={a} />;
+      case 'brief': return <Brief code={a} />;
       case 'pilots': return <Pilots />;
       case 'pilot': return <PilotView id={a} />;
       case 'pilot-edit': return <PilotEdit id={a} />;

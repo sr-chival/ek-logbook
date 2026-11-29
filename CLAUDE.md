@@ -83,9 +83,11 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
 
 ## Roadmap agreed with the owner
 1. Done: Home rework, trips, roster, quick logging, seats, RNCY, 900 limit, redesign.
-2. Done: Places tab (`places` collection, doc id = IATA). Layover and Briefing fields from `PLACE_FIELDS` in
-   `lib/config.ts`, city names in `data/airportNames.json`. Briefing content still to be worked out with the
-   owner's separate "EK documents" thread (Lido, AOI). Training moved under More.
+2. Done: Places tab (`places` collection, doc id = IATA). Layover fields from `PLACE_FIELDS`, briefing template
+   from `BRIEFING` in `lib/config.ts` (11 sections incl. Enroute and Communication failure, sub-fields per section,
+   collapsible on the airport page). Read-only Brief page `#/brief/CODE` shows only filled fields; reached from the
+   airport page and the next flight on Home. All content is typed by the owner (Lido, charts, own notes).
+   City names in `data/airportNames.json`. Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
    months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the
    reminder window (default 60 days), red within 14 days or expired. No push notifications (would need a server).

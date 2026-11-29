@@ -76,6 +76,7 @@ export function Home() {
       <div class="group"><div class="next">
         <div class="k" style={{ flex: 1 }}><a class="route" style={{ color: 'var(--text)', display: 'block' }} href={'#/place/' + (next.to === (s.settings.base || 'DXB') ? next.from : next.to)}>{next.from} → {next.to}</a>
           <div class="when"><FltNo flt={next.flt} light={lightMap(s.places)[fltKey(next.flt)]} /> · {short(next.date)} · {next.std}z</div></div>
+        <a class="tbtn" style={{ marginRight: '14px', fontWeight: 600 }} href={'#/brief/' + (next.to === (s.settings.base || 'DXB') ? next.from : next.to)}>Brief</a>
         <a class="btn-pill" href={'#/edit-flight/r:' + encodeURIComponent(next.id)}>Log</a>
       </div></div>
     </> : null,

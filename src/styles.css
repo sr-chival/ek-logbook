@@ -241,3 +241,7 @@ textarea.bare::placeholder { color: #5a5a5f; }
 .fltno.g { color: var(--good); background: color-mix(in srgb, var(--good) 18%, transparent); }
 .fltno.a { color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
 .fltno.r { color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent); }
+
+/* read-only brief */
+.btext { white-space: pre-wrap; font-size: 17px; line-height: 1.45; }
+.brief.cols > div > .sect:first-child { margin-top: 24px; }

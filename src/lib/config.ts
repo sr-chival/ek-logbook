@@ -26,11 +26,25 @@ export const LIST_FIELDS: Record<string, string> = {
 };
 export const DEFAULT_LIST_FIELDS = ['flt', 'reg', 'captain', 'sdc'];
 
-// Place notes. Change labels freely; keys are stored, so don't rename keys (add new ones instead).
+// Place notes. Change labels freely; keys are stored, so never rename a key (add new ones instead).
 export const PLACE_FIELDS = {
   layover: [['hotel', 'Hotel'], ['food', 'Food'], ['gym', 'Gym and running'], ['transport', 'Getting around'], ['tips', 'Tips']],
-  briefing: [['departure', 'Departure'], ['arrival', 'Arrival and approach'], ['ground', 'Taxi and ground'], ['country', 'Country rules'], ['company', 'Company and AOI'], ['threats', 'Threats']],
 } as const;
+
+// Destination briefing. Each section's own key holds its "Notes" (these were the original single fields, so old notes carry over).
+export const BRIEFING: { key: string; label: string; subs: [string, string][] }[] = [
+  { key: 'overview', label: 'Overview', subs: [['overview_category', 'Category'], ['overview_runways', 'Runways'], ['overview_hours', 'Curfew and hours'], ['overview', 'Notes']] },
+  { key: 'departure', label: 'Departure', subs: [['departure_sid', 'Runway and SID'], ['departure_noise', 'Noise abatement'], ['departure_eosid', 'Engine out'], ['departure_deice', 'De-icing'], ['departure', 'Notes']] },
+  { key: 'enroute', label: 'Enroute', subs: [['enroute_fir', 'FIRs and overflight'], ['enroute_terrain', 'Terrain and escape'], ['enroute_diversion', 'Diversion airports'], ['enroute_datalink', 'Datalink and CPDLC'], ['enroute', 'Notes']] },
+  { key: 'arrival', label: 'Arrival and approach', subs: [['arrival_star', 'STAR and expected approach'], ['arrival_lvo', 'LVO'], ['arrival_ga', 'Go-around'], ['arrival', 'Notes']] },
+  { key: 'ground', label: 'Taxi and ground', subs: [['ground_taxi', 'Taxi routes'], ['ground_hotspots', 'Hotspots'], ['ground_stands', 'Stands and pushback'], ['ground_apu', 'APU'], ['ground', 'Notes']] },
+  { key: 'weather', label: 'Weather and seasonal', subs: [['weather', 'Notes']] },
+  { key: 'country', label: 'Country and ATC', subs: [['country_rt', 'RT'], ['country_units', 'Units and altimeter'], ['country_tl', 'Transition level'], ['country_speed', 'Speed limits'], ['country', 'Notes']] },
+  { key: 'commsfail', label: 'Communication failure', subs: [['commsfail', 'Procedure']] },
+  { key: 'company', label: 'Company and AOI', subs: [['company', 'Notes']] },
+  { key: 'alternates', label: 'Alternates', subs: [['alternates', 'Notes']] },
+  { key: 'threats', label: 'Threats and tips', subs: [['threats', 'Notes']] },
+];
 
 // Instructor titles shown for pilots. EK training record grades (AOCI38, AOCE38...) map onto these.
 export const GRADES = ['TRI', 'TRE', 'SFI', 'SFE', 'LTC', 'STC'];

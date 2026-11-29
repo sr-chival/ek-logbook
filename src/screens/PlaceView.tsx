@@ -1,6 +1,8 @@
 import { useStore, patch } from '../lib/store';
 import { buildTrips } from '../lib/trips';
-import { PLACE_FIELDS } from '../lib/config';
+import { useState } from 'preact/hooks';
+import { ChevronDown, ChevronUp } from 'lucide-preact';
+import { PLACE_FIELDS, BRIEFING } from '../lib/config';
 import { Page, AutoText, Sect, Group, Row, day, Stars, Lights, FltNo } from '../components/ui';
 import { fltKey } from '../lib/fltRating';
 import { cityOf, placeIndex } from './Places';
@@ -29,6 +31,7 @@ export function PlaceView(p: { code: string }) {
   for (const f of Object.values(s.flights)) if (f.to === code && f.from === base && f.flt) fc[fltKey(f.flt)] = (fc[fltKey(f.flt)] || 0) + 1;
   for (const r of Object.values(s.roster)) if (r.to === code && r.from === base) fc[fltKey(r.flt)] = fc[fltKey(r.flt)] || 0;
   const fltNos = Object.entries(fc).sort((a, b) => b[1] - a[1] || +a[0] - +b[0]);
+  const [open, setOpen] = useState<Set<string>>(new Set());
   const field = (group: 'layover' | 'briefing', key: string, label: string) => (
     <div key={key} class="row note-row">
       <div class="lab">{label}</div>
@@ -36,7 +39,7 @@ export function PlaceView(p: { code: string }) {
     </div>
   );
   return (
-    <Page title={code} sub={[cityOf(code), localNow(code)].filter(Boolean).join(' · ')} back="#/places">
+    <Page title={code} sub={[cityOf(code), localNow(code)].filter(Boolean).join(' · ')} back="#/places" actions={<a class="tbtn bold" href={'#/brief/' + code}>Brief</a>}>
       <div class="cols">
         <div>
           <Sect title="Summary" />
@@ -57,7 +60,15 @@ export function PlaceView(p: { code: string }) {
         </div>
         <div>
           <Sect title="Briefing" />
-          <Group>{PLACE_FIELDS.briefing.map(([k, l]) => field('briefing', k, l))}</Group>
+          {BRIEFING.map(sec => {
+            const filled = sec.subs.filter(([k]) => pl?.briefing?.[k]?.trim()).length;
+            const isOpen = open.has(sec.key);
+            return <Group key={sec.key}>
+              <Row k={sec.label} onClick={() => { const n = new Set(open); isOpen ? n.delete(sec.key) : n.add(sec.key); setOpen(n); }}
+                v={filled ? `${filled} / ${sec.subs.length}` : ''} right={isOpen ? <ChevronUp size={18} class="chev" /> : <ChevronDown size={18} class="chev" />} />
+              {isOpen ? sec.subs.map(([k, l]) => field('briefing', k, l)) : null}
+            </Group>;
+          })}
           {trips.length ? <>
             <Sect title="Trips" />
             <Group>{trips.slice(0, 30).map(t => {
