@@ -106,6 +106,14 @@ export interface RosterFlight {
   type?: string;
 }
 
+// Notes per airport (doc id = IATA code). Field keys come from PLACE_FIELDS in lib/config.ts.
+export interface Place {
+  id: string;
+  layover?: Record<string, string>;
+  briefing?: Record<string, string>;
+  updatedAt?: number;
+}
+
 export interface CustomTheme { id: string; name: string; vars: Record<string, string> }
 
 export interface HomeCard { id: string; hidden?: boolean }

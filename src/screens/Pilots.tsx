@@ -4,6 +4,8 @@ import { useStore } from '../lib/store';
 import { Page, Empty, Group, Row, Sect, day } from '../components/ui';
 import { buildTrips, tripsWith } from '../lib/trips';
 import { useRatingsShown, starText } from '../lib/privacy';
+import { gradeLabel } from '../lib/config';
+import { saveSettings } from '../lib/store';
 
 const mem = { q: '', sort: 'count', show: 'all' };
 export function Pilots() {
@@ -54,6 +56,7 @@ export function Pilots() {
       {open ? <>
         <Sect title="Sort" />
         <Group>{SORTS.map(([k, l]) => <Row key={k} k={l} onClick={() => setSort(k)} right={tick(srt === k)} />)}</Group>
+        <Group><label class="row"><span class="k">Ratings</span><input type="checkbox" class="switch" checked={shown} onChange={e => saveSettings({ showRatings: (e.target as HTMLInputElement).checked })} /></label></Group>
         <Sect title="Show" />
         <Group>{SHOWS.map(([k, l]) => <Row key={k} k={l} onClick={() => setShow(k)} right={tick(show === k)} />)}</Group>
         <div class="sect" style={{ justifyContent: 'center' }}><button onClick={() => { setSort('count'); setShow('all'); setOpen(false); }}>{active ? 'Clear' : 'Done'}</button></div>
@@ -61,7 +64,7 @@ export function Pilots() {
       {!ps.length ? <Empty>No pilots</Empty> : <Group>{ps.slice(0, 400).map(p => (
         <Row key={p.id} href={'#/pilot/' + p.id}
           k={<>{p.name}{shown && p.rating ? <span class="rate"> {starText(p.rating)}</span> : null}</>}
-          s={shown && p.note ? p.note.split('\n')[0] : [p.grade || p.rank, p.last ? day(p.last) : ''].filter(Boolean).join(' · ')}
+          s={shown && p.note ? p.note.split('\n')[0] : [gradeLabel(p.grade) || p.rank, p.last ? day(p.last) : ''].filter(Boolean).join(' · ')}
           v={p.n || ''} />))}
       </Group>}
     </Page>

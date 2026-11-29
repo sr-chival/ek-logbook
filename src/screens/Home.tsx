@@ -72,7 +72,7 @@ export function Home() {
     next: () => next ? <>
       <Sect title="Next flight" />
       <div class="group"><div class="next">
-        <div class="k" style={{ flex: 1 }}><div class="route">{next.from} → {next.to}</div>
+        <div class="k" style={{ flex: 1 }}><a class="route" style={{ color: 'var(--text)', display: 'block' }} href={'#/place/' + (next.to === (s.settings.base || 'DXB') ? next.from : next.to)}>{next.from} → {next.to}</a>
           <div class="when">EK{+next.flt} · {short(next.date)} · {next.std}z</div></div>
         <a class="btn-pill" href={'#/edit-flight/r:' + encodeURIComponent(next.id)}>Log</a>
       </div></div>
@@ -87,8 +87,8 @@ export function Home() {
     </>,
     crew: () => <><Sect title="Most flown with" right={<a href="#/pilots">All</a>} />
       <Rows rows={Object.entries(tripsWith(trips, meId)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => [s.pilots[id]?.name || id, n, '#/pilot/' + id])} /></>,
-    destinations: () => <><Sect title="Destinations" />
-      <Rows rows={Object.entries(visits(trips)).sort((a, b) => b[1] - a[1]).slice(0, 5)} /></>,
+    destinations: () => <><Sect title="Destinations" right={<a href="#/places">All</a>} />
+      <Rows rows={Object.entries(visits(trips)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c, n]) => [c, n, '#/place/' + c])} /></>,
     byYear: () => <><Sect title="By year" />
       <div class="group bars">{yb.map(([y, m]) => <div key={y} class="row"><span class="yr">{y}</span><span class="bar"><i style={{ width: pct(m, maxY) }} /></span><span class="v">{hm(m)}</span></div>)}</div></>,
     training: () => sims.length ? <><Sect title="Sims" right={<a href="#/training">All</a>} />

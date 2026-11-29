@@ -1,6 +1,7 @@
 import { useStore, patch } from '../lib/store';
 import { hm, toMin } from '../lib/time';
 import { Page, AutoText, TagInput, Empty, Sect, Group, Row, day } from '../components/ui';
+import { gradeLabel } from '../lib/config';
 
 export function SimView(p: { id: string }) {
   const s = useStore();
@@ -14,10 +15,11 @@ export function SimView(p: { id: string }) {
       </>}>
       <div class="cols">
         <div>
+          <Sect title="Session" />
           <Group>
             <Row k="Device" v={`${x.device === 'FFS' ? 'Full flight' : x.device === 'FBS' ? 'Fixed base' : x.device} · ${x.fleet}`} />
             {x.status ? <Row k="Result" v={x.status} /> : null}
-            {x.trainer ? <Row k="Trainer" s={x.trainer.grade} v={x.trainer.name} href={'#/pilot/' + x.trainer.id} /> : null}
+            {x.trainer ? <Row k="Trainer" s={gradeLabel(x.trainer.grade)} v={x.trainer.name} href={'#/pilot/' + x.trainer.id} /> : null}
             <label class="row"><span class="k">Length</span>
               <input class="v" key={x.id} defaultValue={x.minutes != null ? hm(x.minutes) : ''} placeholder={hm(s.settings.simMinutes)} inputMode="numeric"
                 onBlur={e => { const t = (e.target as HTMLInputElement).value.trim(); patch('sims', x.id, { minutes: t ? toMin(t) : null }); }} /></label>

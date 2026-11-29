@@ -218,3 +218,17 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
 .crew2 .top2 { display: flex; align-items: center; gap: 10px; }
 .crew2 .bot2 { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
 .crew2 .bot2 input { background: none; border: 0; outline: none; padding: 0; font-size: 15px; color: var(--mute); width: 120px; }
+
+textarea.bare { background: none; border: 0; outline: none; padding: 0; width: 100%; resize: none; font-size: 17px; color: var(--text); line-height: 1.4; display: block; }
+textarea.bare::placeholder { color: #5a5a5f; }
+.note-row { display: block; padding: 12px 16px; }
+.note-row .lab { font-size: 13px; color: var(--mute); margin-bottom: 4px; }
+.code { font-weight: 700; width: 48px; flex: none; letter-spacing: .02em; }
+/* two column layouts: both columns start level */
+.cols > div > .sect:first-child, .cols > div > .group:first-child { margin-top: 0; }
+.cols > div > .sect:first-child { margin-top: 4px; }
+/* iPad / desktop: header and content share one centred column */
+@media (min-width: 900px) {
+  main { max-width: 1100px; padding-left: 32px; padding-right: 32px; }
+  .top { max-width: 1100px; margin: 0 auto; padding-left: 32px; padding-right: 32px; }
+}

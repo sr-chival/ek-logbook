@@ -38,7 +38,7 @@ export function FlightEdit(p: { id: string }) {
     const rows: Row[] = f ? (f.crew || []).filter(c => c.id !== me?.id).map(c => ({ name: c.name, id: c.id, rank: c.rank, pos: (c.pos as Pos) || seat })) : [];
     if (!rows.length) rows.push({ name: '', id: '', rank: 'CA', pos: 'op' });
     return {
-      date: f?.date || roster?.date || today(), flt: f?.flt ? String(+f.flt || f.flt) : roster ? String(+roster.flt) : '', type: f?.type || roster?.type || '388', reg: f?.reg || '',
+      date: f?.date || roster?.date || today(), flt: f?.flt ? String(+f.flt || f.flt) : roster ? String(+roster.flt) : '', type: f?.type || roster?.type || '388', reg: f?.reg || 'A6E',
       from: f?.from || roster?.from || 'DXB', to: f?.to || roster?.to || '', atd: f?.atd || roster?.std || '', ata: f?.ata || roster?.sta || '',
       block: hm(f?.block ?? roster?.block ?? 0), stick: hm(f?.stick ?? roster?.block ?? 0), stickTouched: !!f && f.stick !== f.block,
       tko: !!f?.tko, ldg: !!f?.ldg, role: f?.role || me?.rank || 'FO', seat, rows,
@@ -93,7 +93,7 @@ export function FlightEdit(p: { id: string }) {
       if (s.flights[id]) return toast('Already logged');
     }
     patch('flights', id, {
-      date: v.date, flt, type: v.type.trim(), reg: v.reg.trim().toUpperCase(), from, to, atd: v.atd, ata: v.ata,
+      date: v.date, flt, type: v.type.trim(), reg: /^A6E?$/i.test(v.reg.trim()) ? '' : v.reg.trim().toUpperCase(), from, to, atd: v.atd, ata: v.ata,
       block: toMin(v.block), stick: toMin(v.stick), tko: v.tko, ldg: v.ldg, role: v.role.trim().toUpperCase(), crew,
       ...(isNew ? { src: 'manual', sdc: [] } : {}),
     });
@@ -112,7 +112,7 @@ export function FlightEdit(p: { id: string }) {
         <label class="row"><span class="k">Flight</span><input class="v" value={v.flt} onInput={val('flt')} inputMode="numeric" placeholder="EK" /></label>
         <label class="row"><span class="k">From</span><input class="v caps" value={v.from} onInput={val('from')} maxLength={3} /></label>
         <label class="row"><span class="k">To</span><input class="v caps" value={v.to} onInput={val('to')} maxLength={3} /></label>
-        <label class="row"><span class="k">Reg</span><input class="v caps" value={v.reg} onInput={val('reg')} placeholder="A6E" /></label>
+        <label class="row"><span class="k">Reg</span><input class="v caps" value={v.reg} onInput={val('reg')} maxLength={6} /></label>
       </div>
 
       <div class="sect"><span>Times UTC</span></div>

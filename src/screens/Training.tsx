@@ -11,7 +11,7 @@ export function Training(p: { tab: string }) {
   const flightOn = (d: string) => Object.values(s.flights).find(f => f.date === d);
   const years = [...new Set(sims.map(x => x.date.slice(0, 4)))];
   return (
-    <Page title="Training" actions={tab === 'sims' ? <a class="tbtn bold" href="#/edit-sim/new">Add</a> : null}>
+    <Page title="Training" back="#/more" actions={tab === 'sims' ? <a class="tbtn bold" href="#/edit-sim/new">Add</a> : null}>
       <div class="seg" style={{ display: 'flex', marginBottom: '8px' }}>
         <button style={{ flex: 1 }} class={tab === 'sims' ? 'on' : ''} onClick={() => go('#/training/sims', true)}>Sims</button>
         <button style={{ flex: 1 }} class={tab === 'checks' ? 'on' : ''} onClick={() => go('#/training/checks', true)}>Checks</button>

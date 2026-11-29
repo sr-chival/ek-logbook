@@ -5,6 +5,7 @@ import { myPos } from '../lib/trips';
 import type { CrewMember } from '../lib/types';
 import { Page, AutoText, TagInput, Empty, Sect, Group, Row, day } from '../components/ui';
 import SDC from '../data/sdc.json';
+import { cityOf } from './Places';
 
 const sdc = SDC as Record<string, string>;
 
@@ -29,6 +30,7 @@ export function FlightView(p: { id: string }) {
       </>}>
       <div class="cols">
         <div>
+          <Sect title="Flight" />
           <Group class="stat2">
             <div><div class="lbl">Block</div><div class="n">{hm(f.block)}</div></div>
             <div><div class="lbl">Stick</div><div class="n">{hm(f.stick)}</div></div>
@@ -52,6 +54,8 @@ export function FlightView(p: { id: string }) {
                 </div> : undefined} />))}
             </Group>
           </> : null}
+          <Sect title="Places" />
+          <Group>{[f.from, f.to].filter((a, i, arr) => a !== (s.settings.base || 'DXB') && arr.indexOf(a) === i).map(a => <Row key={a} href={'#/place/' + a} left={<span class="code">{a}</span>} k={cityOf(a) || a} />)}</Group>
           {checks.length ? <>
             <Sect title="Checks" />
             <Group>{checks.map(e => <Row key={e.id} k={e.event} s={e.trainer?.name} v={e.status} href={e.trainer ? '#/pilot/' + e.trainer.id : undefined} />)}</Group>

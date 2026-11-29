@@ -58,7 +58,7 @@ export function Chips<T extends string>(p: { options: [T, string][]; value: T; o
 }
 
 /** Textarea that saves itself (debounced) and on leaving the screen. */
-export function AutoText(p: { value?: string; onSave: (v: string) => void; placeholder?: string; rows?: number }) {
+export function AutoText(p: { value?: string; onSave: (v: string) => void; placeholder?: string; rows?: number; grow?: boolean }) {
   const [v, setV] = useState(p.value || '');
   const timer = useRef<number>();
   const latest = useRef({ v, saved: p.value || '' });
@@ -70,9 +70,13 @@ export function AutoText(p: { value?: string; onSave: (v: string) => void; place
     if (latest.current.v !== latest.current.saved) { latest.current.saved = latest.current.v; p.onSave(latest.current.v); }
   };
   useEffect(() => flush, []);
+  // grow: the box fits its text, so short notes stay one line in a list
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const fit = () => { const el = ta.current; if (p.grow && el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } };
+  useEffect(fit, [v]);
   return (
-    <textarea value={v} placeholder={p.placeholder} rows={p.rows || 5} onBlur={flush}
-      onInput={e => { setV((e.target as HTMLTextAreaElement).value); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 700); }} />
+    <textarea ref={ta} class={p.grow ? 'bare grow' : undefined} value={v} placeholder={p.placeholder} rows={p.rows || 5} onBlur={flush}
+      onInput={e => { setV((e.target as HTMLTextAreaElement).value); fit(); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 700); }} />
   );
 }
 

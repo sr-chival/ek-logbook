@@ -4,6 +4,7 @@ import { sortFlights, sortByDate, sum } from '../lib/stats';
 import { Page, AutoText, TagInput, Stars, Empty, Sect, Group, Row, day } from '../components/ui';
 import { buildTrips, pairedWith } from '../lib/trips';
 import { useRatingsShown } from '../lib/privacy';
+import { gradeLabel } from '../lib/config';
 
 export function PilotView(p: { id: string }) {
   const s = useStore();
@@ -18,9 +19,10 @@ export function PilotView(p: { id: string }) {
   const sims = sortByDate(s.sims).filter(x => x.trainer?.id === p.id);
   const checks = sortByDate(s.events).filter(x => x.trainer?.id === p.id);
   return (
-    <Page title={pl.name} sub={[pl.grade || pl.rank, pl.id.startsWith('x-') ? '' : pl.id].filter(Boolean).join(' · ')} back="#/pilots" actions={<a class="tbtn" href={'#/pilot-edit/' + pl.id}>Edit</a>}>
+    <Page title={pl.name} sub={[gradeLabel(pl.grade) || pl.rank, pl.id.startsWith('x-') ? '' : pl.id].filter(Boolean).join(' · ')} back="#/pilots" actions={<a class="tbtn" href={'#/pilot-edit/' + pl.id}>Edit</a>}>
       <div class="cols">
         <div>
+          <Sect title="Together" />
           <Group class="stat2">
             <div><div class="lbl">Trips</div><div class="n">{tripCount}</div></div>
             <div><div class="lbl">Block</div><div class="n">{hm(sum(paired, f => f.block))}</div></div>

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { useStore, patch, remove } from '../lib/store';
 import { hm, toMin, today } from '../lib/time';
 import { Page, Empty, go, toast, Group, Row, Sect } from '../components/ui';
+import { GRADES, gradeLabel } from '../lib/config';
 
 export function SimEdit(p: { id: string }) {
   const s = useStore();
@@ -43,7 +44,9 @@ export function SimEdit(p: { id: string }) {
       <Group>
         <label class="row"><span class="k">Name</span><input class="v" style={{ width: '60%' }} value={v.trainer} onInput={val('trainer')} /></label>
         <label class="row"><span class="k">Staff no.</span><input class="v" value={v.trainerId} onInput={val('trainerId')} inputMode="numeric" /></label>
-        <label class="row"><span class="k">Grade</span><input class="v" value={v.grade} onInput={val('grade')} placeholder="TRI" /></label>
+        <div class="row"><span class="k">Grade</span>
+          <select class="rank" value={gradeLabel(v.grade)} onChange={e => setV({ ...v, grade: (e.target as HTMLSelectElement).value })}>
+            <option value="">None</option>{GRADES.map(g => <option key={g}>{g}</option>)}</select></div>
       </Group>
       {isNew ? null : <Group><Row k="Delete sim" danger onClick={del} /></Group>}
     </Page>

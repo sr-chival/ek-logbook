@@ -68,6 +68,8 @@ export function More() {
       </Group>
       <div class="lbl" style={{ margin: '0 16px' }}>Roster PDF, Flight Time Report or Training record</div>
 
+      <Group><Row k="Training" s="Sims and checks" href="#/training" /></Group>
+
       <Sect title="Prior experience" right={<a href="#/prior/new">Add</a>} />
       {prior.length ? <Group>{prior.map(p => <Row key={p.id} href={'#/prior/' + p.id} k={p.label} s={[p.type, p.role].filter(Boolean).join(' · ')} v={hm(p.minutes)} />)}</Group>
         : <Group><Row k="None yet" href="#/prior/new" /></Group>}
@@ -88,8 +90,6 @@ export function More() {
       <Group>
         <label class="row"><span class="k">Default sim length</span>
           <input class="v" defaultValue={hm(s.settings.simMinutes)} onBlur={e => { const m = toMin((e.target as HTMLInputElement).value); if (m) saveSettings({ simMinutes: m }); }} /></label>
-        <label class="row"><span class="k">Show pilot ratings</span>
-          <input type="checkbox" class="switch" checked={!!s.settings.showRatings} onChange={e => saveSettings({ showRatings: (e.target as HTMLInputElement).checked })} /></label>
         <label class="row"><span class="k">Home base</span>
           <input class="v caps" maxLength={3} defaultValue={s.settings.base || 'DXB'} onBlur={e => { const b = (e.target as HTMLInputElement).value.trim().toUpperCase(); if (b.length === 3) saveSettings({ base: b }); }} /></label>
       </Group>

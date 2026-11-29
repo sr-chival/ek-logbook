@@ -1,0 +1,57 @@
+import { useStore, patch } from '../lib/store';
+import { buildTrips } from '../lib/trips';
+import { PLACE_FIELDS } from '../lib/config';
+import { Page, AutoText, Sect, Group, Row, day } from '../components/ui';
+import { cityOf, placeIndex } from './Places';
+import TZ from '../data/airportTz.json';
+
+function localNow(code: string) {
+  const tz = (TZ as Record<string, string>)[code];
+  if (!tz) return '';
+  const now = new Date();
+  const t = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+  const off = new Intl.DateTimeFormat('en-GB', { timeZone: tz, timeZoneName: 'shortOffset' }).formatToParts(now).find(p => p.type === 'timeZoneName')?.value.replace('GMT', 'UTC') || '';
+  return `${t} local · ${off === 'UTC' ? 'UTC' : off}`;
+}
+
+export function PlaceView(p: { code: string }) {
+  const s = useStore();
+  const code = p.code.toUpperCase();
+  const pl = s.places[code];
+  const info = placeIndex(s)[code];
+  const trips = buildTrips(Object.values(s.flights), s.settings.base || 'DXB').filter(t => t.dests.includes(code)).reverse();
+  const next = Object.values(s.roster).filter(r => (r.to === code || r.from === code) && r.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const field = (group: 'layover' | 'briefing', key: string, label: string) => (
+    <div key={key} class="row note-row">
+      <div class="lab">{label}</div>
+      <AutoText grow rows={1} key={code + key} value={pl?.[group]?.[key]} placeholder="Add" onSave={v => patch('places', code, { id: code, [group]: { [key]: v } })} />
+    </div>
+  );
+  return (
+    <Page title={code} sub={[cityOf(code), localNow(code)].filter(Boolean).join(' · ')} back="#/places">
+      <div class="cols">
+        <div>
+          <Sect title="Summary" />
+          <Group class="stat2">
+            <div><div class="lbl">Visits</div><div class="n">{info?.visits || 0}</div></div>
+            <div><div class="lbl">{next ? 'Next' : 'Last'}</div><div class="n" style={{ fontSize: '20px', paddingTop: '4px' }}>{next ? day(next.date) : info?.last ? day(info.last) : 'None'}</div></div>
+          </Group>
+          <Sect title="Layover" />
+          <Group>{PLACE_FIELDS.layover.map(([k, l]) => field('layover', k, l))}</Group>
+        </div>
+        <div>
+          <Sect title="Briefing" />
+          <Group>{PLACE_FIELDS.briefing.map(([k, l]) => field('briefing', k, l))}</Group>
+          {trips.length ? <>
+            <Sect title="Trips" />
+            <Group>{trips.slice(0, 30).map(t => {
+              const f = t.flights.find(x => x.to === code) || t.flights[0];
+              return <Row key={t.id} href={'#/flight/' + encodeURIComponent(f.id)} k={t.flights.filter(x => x.from !== x.to && x.to !== (s.settings.base || 'DXB')).map(x => x.to).join(' · ') || code}
+                s={`${day(t.start)}${t.end !== t.start ? ' to ' + day(t.end) : ''}`} v={f.flt ? 'EK' + +f.flt : ''} />;
+            })}</Group>
+          </> : null}
+        </div>
+      </div>
+    </Page>
+  );
+}

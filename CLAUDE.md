@@ -42,12 +42,13 @@ and years, so keep the code easy to change and never break or lose existing data
 - Crew seats: each crew member has `pos` op/aug. You flew with whoever shares your pos on that sector.
   Old EK flights have no seats: my seat is inferred (stick < block = augmenting), others count as all crew
   until the owner sets Op/Aug on the flight screen.
-- Ratings: half stars, hidden unless More > Settings > Show pilot ratings is on (off by default). When off, pilot note
+- Ratings: half stars, hidden unless the Ratings switch in the Pilots filter panel is on (off by default). When off, pilot note
   previews are hidden in lists too (`lib/privacy.ts`).
 - Crew complement (`crewType()`): 4+ pilots = ULR, 3 = 3 pilot, 2 = turnaround (out and back, under 6 h on the ground)
   or layover. Shown as a pill on the flight list and as filters.
 - All times 24 hour: use `TimeInput` (text), never `<input type=time>` (iPhone shows AM/PM).
-- Pilots can be added without flying together (Pilots > Add).
+- Pilots can be added without flying together (Pilots > Add). Instructor titles: TRI TRE SFI SFE LTC STC (`gradeLabel()` maps EK codes).
+- Reg field starts as A6E.
 - Flight search: every word must match. `ek7`/`7` = exact flight number, a known 3-letter airport = exact from/to.
 - No zoom (pinch or double tap).
 - The owner logs every flight by hand in the app. EK imports are the backup path and must merge, not duplicate
@@ -78,11 +79,11 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
   New cards added to `HOME_CARDS` appear automatically for existing users.
 
 ## Roadmap agreed with the owner
-1. Done: Home rework, trips, roster, quick logging, seats, RNCY, 900 limit.
-2. Next: Places screen per airport (visits, trips, layover notes, and a briefing template: departure, arrival and
-   approach, taxi and ground, country rules, company and AOI notes, threats). Template content to be worked out
-   with the owner's separate "EK documents" thread (Lido, AOI).
-3. Then: expiry tracker (medical, licence, LPC/OPC, line check, ELP, passport, visas), some dates from the training record.
+1. Done: Home rework, trips, roster, quick logging, seats, RNCY, 900 limit, redesign.
+2. Done: Places tab (`places` collection, doc id = IATA). Layover and Briefing fields from `PLACE_FIELDS` in
+   `lib/config.ts`, city names in `data/airportNames.json`. Briefing content still to be worked out with the
+   owner's separate "EK documents" thread (Lido, AOI). Training moved under More.
+3. Next: expiry tracker (medical, licence, LPC/OPC, line check, ELP, passport, visas), some dates from the training record.
 
 ## Commands
 - `npm test` unit tests (synthetic data only).
