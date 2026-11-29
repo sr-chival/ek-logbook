@@ -2,7 +2,7 @@ import { useStore, patch } from '../lib/store';
 import { buildTrips } from '../lib/trips';
 import { useState } from 'preact/hooks';
 import { ChevronDown, ChevronUp } from 'lucide-preact';
-import { PLACE_FIELDS, BRIEFING } from '../lib/config';
+import { PLACE_FIELDS, BRIEFING, BRIEF_FACTS, type BriefField } from '../lib/config';
 import { Page, AutoText, Sect, Group, Row, day, Stars, Lights, FltNo } from '../components/ui';
 import { fltKey } from '../lib/fltRating';
 import { cityOf, placeIndex } from './Places';
@@ -32,12 +32,26 @@ export function PlaceView(p: { code: string }) {
   for (const r of Object.values(s.roster)) if (r.to === code && r.from === base) fc[fltKey(r.flt)] = fc[fltKey(r.flt)] || 0;
   const fltNos = Object.entries(fc).sort((a, b) => b[1] - a[1] || +a[0] - +b[0]);
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const field = (group: 'layover' | 'briefing', key: string, label: string) => (
+  const save = (group: 'layover' | 'briefing', key: string, v: string) => patch('places', code, { id: code, [group]: { [key]: v } });
+  const field = (group: 'layover' | 'briefing', key: string, label: string, hint?: string) => (
     <div key={key} class="row note-row">
       <div class="lab">{label}</div>
-      <AutoText grow rows={1} key={code + key} value={pl?.[group]?.[key]} placeholder="Add" onSave={v => patch('places', code, { id: code, [group]: { [key]: v } })} />
+      <AutoText grow rows={1} key={code + key} value={pl?.[group]?.[key]} placeholder={hint || 'Add'} onSave={v => save(group, key, v)} />
     </div>
   );
+  const b = pl?.briefing || {};
+  // facts: short one-line values, Yes/No and Cat A/B/C as segmented controls
+  const fact = ([k, l, t]: BriefField) => {
+    if (t === 'yn' || t === 'abc') {
+      const opts = t === 'yn' ? ['Yes', 'No'] : ['A', 'B', 'C'];
+      return <div key={k} class="row"><span class="k">{l}</span><div class="seg">{opts.map(o =>
+        <button key={o} class={b[k] === o ? 'on' : ''} onClick={() => save('briefing', k, b[k] === o ? '' : o)}>{o}</button>)}</div></div>;
+    }
+    return <label key={k} class="row"><span class="k">{l}</span>
+      <input class="v" style={{ width: '55%' }} key={code + k} defaultValue={b[k] || ''} placeholder="Add"
+        onBlur={e => { const v = (e.target as HTMLInputElement).value.trim(); if (v !== (b[k] || '')) save('briefing', k, v); }} /></label>;
+  };
+  const toggle = (k: string) => { const n = new Set(open); n.has(k) ? n.delete(k) : n.add(k); setOpen(n); };
   return (
     <Page title={code} sub={[cityOf(code), localNow(code)].filter(Boolean).join(' · ')} back="#/places" actions={<a class="tbtn bold" href={'#/brief/' + code}>Brief</a>}>
       <div class="cols">
@@ -60,13 +74,18 @@ export function PlaceView(p: { code: string }) {
         </div>
         <div>
           <Sect title="Briefing" />
-          {BRIEFING.map(sec => {
+          <Group>
+            <Row k="Facts" onClick={() => toggle('facts')} v={(() => { const n = BRIEF_FACTS.filter(([k]) => b[k]?.trim()).length; return n ? `${n} / ${BRIEF_FACTS.length}` : ''; })()}
+              right={open.has('facts') ? <ChevronUp size={18} class="chev" /> : <ChevronDown size={18} class="chev" />} />
+            {open.has('facts') ? BRIEF_FACTS.map(fact) : null}
+          </Group>
+          {BRIEFING.filter(sec => sec.key !== 'overview' || b.overview?.trim()).map(sec => {
             const filled = sec.subs.filter(([k]) => pl?.briefing?.[k]?.trim()).length;
             const isOpen = open.has(sec.key);
             return <Group key={sec.key}>
               <Row k={sec.label} onClick={() => { const n = new Set(open); isOpen ? n.delete(sec.key) : n.add(sec.key); setOpen(n); }}
                 v={filled ? `${filled} / ${sec.subs.length}` : ''} right={isOpen ? <ChevronUp size={18} class="chev" /> : <ChevronDown size={18} class="chev" />} />
-              {isOpen ? sec.subs.map(([k, l]) => field('briefing', k, l)) : null}
+              {isOpen ? sec.subs.map(([k, l, , hint]) => field('briefing', k, l, hint)) : null}
             </Group>;
           })}
           {trips.length ? <>

@@ -245,3 +245,13 @@ textarea.bare::placeholder { color: #5a5a5f; }
 /* read-only brief */
 .btext { white-space: pre-wrap; font-size: 17px; line-height: 1.45; }
 .brief.cols > div > .sect:first-child { margin-top: 24px; }
+/* brief: fact tiles, radio calls, tables */
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.fact { background: var(--card); border-radius: var(--r-sm); padding: 10px 12px; }
+.fact .fv { font-size: 17px; font-weight: 600; margin-top: 2px; white-space: pre-wrap; }
+.fact .fv.yes { color: var(--good); } .fact .fv.no { color: var(--bad); }
+.rt { border-left: 3px solid var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent); padding: 8px 12px; border-radius: 0 8px 8px 0; font-size: 17px; line-height: 1.45; white-space: pre-wrap; }
+.btable { border-collapse: collapse; width: 100%; font-size: 17px; }
+.btable th { text-align: left; font-weight: 700; padding: 4px 14px 4px 0; white-space: nowrap; vertical-align: top; width: 1%; }
+.btable td { padding: 4px 0; }
+.btable tr + tr th, .btable tr + tr td { border-top: .5px solid var(--line); }

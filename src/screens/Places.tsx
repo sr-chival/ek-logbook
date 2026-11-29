@@ -2,7 +2,14 @@ import { useState } from 'preact/hooks';
 import { useStore } from '../lib/store';
 import { buildTrips } from '../lib/trips';
 import { daysAgo } from '../lib/time';
-import { Page, Empty, Group, Row, day } from '../components/ui';
+import { Page, Empty, Group, Row, Sect, day } from '../components/ui';
+import { BRIEFING, BRIEF_FACTS, PLACE_FIELDS } from '../lib/config';
+
+const LABELS: Record<string, string> = Object.fromEntries([
+  ...BRIEF_FACTS.map(([k, l]) => [k, l]),
+  ...BRIEFING.flatMap(sec => sec.subs.map(([k, l]) => [k, l === 'Notes' || l === 'Procedure' ? sec.label : `${sec.label}: ${l}`])),
+  ...PLACE_FIELDS.layover.map(([k, l]) => [k, l]),
+]);
 import NAMES from '../data/airportNames.json';
 import { starText } from '../lib/privacy';
 
@@ -34,11 +41,23 @@ export function Places() {
   if (ql) list = list.filter(p => p.code.toLowerCase().includes(ql) || cityOf(p.code).toLowerCase().includes(ql));
   list.sort((a, b) => (b.next ? 1 : 0) - (a.next ? 1 : 0) || (a.next && b.next ? a.next.localeCompare(b.next) : 0) || b.visits - a.visits || a.code.localeCompare(b.code));
   const addable = /^[a-z]{3}$/.test(ql) && !idx[ql.toUpperCase()];
+  // search inside every note: the matching line, with where it came from
+  const hits: { code: string; label: string; line: string; brief: boolean }[] = [];
+  if (ql.length >= 3) for (const pl of Object.values(s.places)) for (const [g, fields] of [['briefing', pl.briefing], ['layover', pl.layover]] as const) for (const [k, v] of Object.entries(fields || {})) {
+    if (!v || !(v.toLowerCase().includes(ql) || (LABELS[k] || '').toLowerCase().includes(ql))) continue;
+    const line = v.split('\n').find(l => l.toLowerCase().includes(ql)) || v.split('\n')[0];
+    hits.push({ code: pl.id, label: LABELS[k] || k, line: line.trim(), brief: g === 'briefing' });
+  }
   return (
     <Page title="Places">
-      <input type="search" class="search" placeholder="Search JED, Sydney" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
+      <input type="search" class="search" placeholder="Search airports and notes" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
       {addable ? <Group><Row k={`Add ${ql.toUpperCase()}`} s={cityOf(ql.toUpperCase())} href={'#/place/' + ql.toUpperCase()} /></Group> : null}
-      {!list.length && !addable ? <Empty>No places</Empty> : <Group>{list.map(p => (
+      {hits.length ? <>
+        <Sect title="In notes" />
+        <Group>{hits.slice(0, 50).map((h, i) => <Row key={i} href={(h.brief ? '#/brief/' : '#/place/') + h.code} left={<span class="code">{h.code}</span>} k={h.line} s={h.label} />)}</Group>
+        {list.length ? <Sect title="Airports" /> : null}
+      </> : null}
+      {!list.length && !addable && !hits.length ? <Empty>No places</Empty> : <Group>{list.map(p => (
         <Row key={p.code} href={'#/place/' + p.code}
           left={<span class="code">{p.code}</span>}
           k={<>{cityOf(p.code) || p.code}{s.places[p.code]?.rating ? <span class="rate"> {starText(s.places[p.code].rating)}</span> : null}{p.notes ? <span class="dot acc" style={{ marginLeft: '8px', verticalAlign: 'middle' }} /> : null}</>}

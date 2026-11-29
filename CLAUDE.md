@@ -84,9 +84,12 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
 ## Roadmap agreed with the owner
 1. Done: Home rework, trips, roster, quick logging, seats, RNCY, 900 limit, redesign.
 2. Done: Places tab (`places` collection, doc id = IATA). Layover fields from `PLACE_FIELDS`, briefing template
-   from `BRIEFING` in `lib/config.ts` (11 sections incl. Enroute and Communication failure, sub-fields per section,
-   collapsible on the airport page). Read-only Brief page `#/brief/CODE` shows only filled fields; reached from the
-   airport page and the next flight on Home. All content is typed by the owner (Lido, charts, own notes).
+   from `BRIEF_FACTS` + `BRIEFING` in `lib/config.ts`, modelled on the owner's own Notion notes (LHR example):
+   Facts (Cat A/B/C, ICAO, elevation, MSA, best approach, gates, brake cooling, RETI/RETO, handling + freq, company
+   call) as tiles, then sections with typed sub-fields: `rt` = radio call (highlighted), `table` = "left: right" lines
+   (MROT per runway, max shortcut per SID). Brief page `#/brief/CODE` (arrival order) or `#/brief/CODE/dep`
+   (departure order, `BRIEF_ORDER`) shows only filled fields. Places search also searches inside every note.
+   All content is typed by the owner (Lido, charts, own notes); one-off prefills are delivered as restore files.
    City names in `data/airportNames.json`. Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
    months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the

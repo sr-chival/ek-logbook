@@ -31,20 +31,41 @@ export const PLACE_FIELDS = {
   layover: [['hotel', 'Hotel'], ['food', 'Food'], ['gym', 'Gym and running'], ['transport', 'Getting around'], ['tips', 'Tips']],
 } as const;
 
-// Destination briefing. Each section's own key holds its "Notes" (these were the original single fields, so old notes carry over).
-export const BRIEFING: { key: string; label: string; subs: [string, string][] }[] = [
-  { key: 'overview', label: 'Overview', subs: [['overview_category', 'Category'], ['overview_runways', 'Runways'], ['overview_hours', 'Curfew and hours'], ['overview', 'Notes']] },
-  { key: 'departure', label: 'Departure', subs: [['departure_sid', 'Runway and SID'], ['departure_noise', 'Noise abatement'], ['departure_eosid', 'Engine out'], ['departure_deice', 'De-icing'], ['departure', 'Notes']] },
-  { key: 'enroute', label: 'Enroute', subs: [['enroute_fir', 'FIRs and overflight'], ['enroute_terrain', 'Terrain and escape'], ['enroute_diversion', 'Diversion airports'], ['enroute_datalink', 'Datalink and CPDLC'], ['enroute', 'Notes']] },
-  { key: 'arrival', label: 'Arrival and approach', subs: [['arrival_star', 'STAR and expected approach'], ['arrival_lvo', 'LVO'], ['arrival_ga', 'Go-around'], ['arrival', 'Notes']] },
+// Destination briefing. Keys are stored: never rename one (old keys like 'overview_category' are kept on purpose).
+// A section's own key is its "Notes". Field types: text (default), rt = radio call (shown highlighted),
+// table = one "left: right" per line (MROT exits, SID shortcuts), yn = Yes/No, abc = Cat A/B/C.
+export type BriefField = [key: string, label: string, type?: 'text' | 'rt' | 'table' | 'yn' | 'abc', hint?: string];
+export const BRIEF_FACTS: BriefField[] = [
+  ['overview_category', 'Category', 'abc'], ['fact_icao', 'ICAO'], ['fact_region', 'Region'], ['fact_elev', 'Elevation'],
+  ['fact_msa', 'MSA'], ['fact_bestapp', 'Best approach'], ['overview_runways', 'Runways'], ['fact_gates', 'Gates'],
+  ['fact_brakecool', 'Brake cooling', 'yn'], ['fact_reti', 'RETI', 'yn'], ['fact_reto', 'RETO', 'yn'],
+  ['fact_gha', 'Handling and frequency'], ['fact_company', 'Company call'], ['overview_hours', 'Curfew and hours'],
+];
+export const BRIEFING: { key: string; label: string; subs: BriefField[] }[] = [
+  { key: 'arrival', label: 'Arrival and approach', subs: [
+    ['arrival_star', 'STAR and expected approach'], ['arrival_restrict', 'Restrictions'], ['arrival_rt', 'Tower handover call', 'rt'],
+    ['arrival_mrot', 'MROT', 'table', '27R: A10E, max A11'], ['arrival_cda', 'CDA'], ['arrival_lvo', 'LVO'], ['arrival_ga', 'Go-around'], ['arrival', 'Notes']] },
+  { key: 'departure', label: 'Departure', subs: [
+    ['departure_dcl', 'DCL'], ['departure_rt', 'First contact call', 'rt'], ['departure_shortcut', 'Max shortcut', 'table', 'VUTEB 4D: 45 nm'],
+    ['departure_sid', 'Runway and SID'], ['departure_noise', 'Noise abatement'], ['departure_eosid', 'Engine out'], ['departure_deice', 'De-icing'], ['departure', 'Notes']] },
   { key: 'ground', label: 'Taxi and ground', subs: [['ground_taxi', 'Taxi routes'], ['ground_hotspots', 'Hotspots'], ['ground_stands', 'Stands and pushback'], ['ground_apu', 'APU'], ['ground', 'Notes']] },
-  { key: 'weather', label: 'Weather and seasonal', subs: [['weather', 'Notes']] },
+  { key: 'general', label: 'General (AOI)', subs: [['general', 'Notes']] },
+  { key: 'enroute', label: 'Enroute', subs: [['enroute_fir', 'FIRs and overflight'], ['enroute_terrain', 'Terrain and escape'], ['enroute_diversion', 'Diversion airports'], ['enroute_datalink', 'Datalink and CPDLC'], ['enroute', 'Notes']] },
   { key: 'country', label: 'Country and ATC', subs: [['country_rt', 'RT'], ['country_units', 'Units and altimeter'], ['country_tl', 'Transition level'], ['country_speed', 'Speed limits'], ['country', 'Notes']] },
   { key: 'commsfail', label: 'Communication failure', subs: [['commsfail', 'Procedure']] },
-  { key: 'company', label: 'Company and AOI', subs: [['company', 'Notes']] },
+  { key: 'weather', label: 'Weather and seasonal', subs: [['weather', 'Notes']] },
+  { key: 'company', label: 'Company', subs: [['company', 'Notes']] },
   { key: 'alternates', label: 'Alternates', subs: [['alternates', 'Notes']] },
   { key: 'threats', label: 'Threats and tips', subs: [['threats', 'Notes']] },
+  // kept so notes typed before the facts block existed still show
+  { key: 'overview', label: 'Overview notes', subs: [['overview', 'Notes']] },
 ];
+
+/** Section order for the brief: arriving puts arrival first, departing puts departure first. */
+export const BRIEF_ORDER = {
+  arr: ['arrival', 'ground', 'general', 'country', 'commsfail', 'threats', 'weather', 'alternates', 'company', 'overview', 'departure', 'enroute'],
+  dep: ['departure', 'ground', 'general', 'enroute', 'country', 'commsfail', 'threats', 'weather', 'alternates', 'company', 'overview', 'arrival'],
+};
 
 // Instructor titles shown for pilots. EK training record grades (AOCI38, AOCE38...) map onto these.
 export const GRADES = ['TRI', 'TRE', 'SFI', 'SFE', 'LTC', 'STC'];
