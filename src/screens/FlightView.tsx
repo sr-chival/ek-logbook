@@ -23,7 +23,8 @@ export function FlightView(p: { id: string }) {
   const lights = lightMap(s.places);
   // the flight number rating is stored on the outstation
   const base = s.settings.base || 'DXB';
-  const rated = f.to !== base ? f.to : f.from !== base ? f.from : '';
+  // only outbound sectors from base are rated
+  const rated = f.from === base && f.to !== base ? f.to : '';
   const setPos = (id: string, pos: 'op' | 'aug') => {
     const c2: CrewMember[] = (f.crew || []).map(c => (c.id === id ? { ...c, pos } : c.id === meId && !c.pos && seat ? { ...c, pos: seat } : c));
     patch('flights', f.id, { crew: c2 });

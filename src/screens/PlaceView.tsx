@@ -24,8 +24,10 @@ export function PlaceView(p: { code: string }) {
   const next = Object.values(s.roster).filter(r => (r.to === code || r.from === code) && r.date >= new Date().toISOString().slice(0, 10)).sort((a, b) => a.date.localeCompare(b.date))[0];
   // flight numbers to and from here (flown and rostered), most flown first
   const fc: Record<string, number> = {};
-  for (const f of Object.values(s.flights)) if ((f.to === code || f.from === code) && f.flt && f.from !== f.to) fc[fltKey(f.flt)] = (fc[fltKey(f.flt)] || 0) + 1;
-  for (const r of Object.values(s.roster)) if (r.to === code || r.from === code) fc[fltKey(r.flt)] = fc[fltKey(r.flt)] || 0;
+  // outbound only (from base): return sectors aren't rated
+  const base = s.settings.base || 'DXB';
+  for (const f of Object.values(s.flights)) if (f.to === code && f.from === base && f.flt) fc[fltKey(f.flt)] = (fc[fltKey(f.flt)] || 0) + 1;
+  for (const r of Object.values(s.roster)) if (r.to === code && r.from === base) fc[fltKey(r.flt)] = fc[fltKey(r.flt)] || 0;
   const fltNos = Object.entries(fc).sort((a, b) => b[1] - a[1] || +a[0] - +b[0]);
   const field = (group: 'layover' | 'briefing', key: string, label: string) => (
     <div key={key} class="row note-row">
