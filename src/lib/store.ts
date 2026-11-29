@@ -6,7 +6,7 @@ import {
   collection, doc, onSnapshot, setDoc, deleteDoc, writeBatch, getDocs, type Unsubscribe,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings, RosterFlight, Place } from './types';
+import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings, RosterFlight, Place, Expiry } from './types';
 import { DEFAULT_HOME_CARDS, DEFAULT_LIST_FIELDS } from './config';
 import { cleanName } from './importEk';
 
@@ -23,8 +23,8 @@ export const DEFAULT_SETTINGS: Settings = {
   base: 'DXB',
 };
 
-export type Coll = 'flights' | 'sims' | 'events' | 'pilots' | 'prior' | 'roster' | 'places';
-export const COLLS: Coll[] = ['flights', 'sims', 'events', 'pilots', 'prior', 'roster', 'places'];
+export type Coll = 'flights' | 'sims' | 'events' | 'pilots' | 'prior' | 'roster' | 'places' | 'expiries';
+export const COLLS: Coll[] = ['flights', 'sims', 'events', 'pilots', 'prior', 'roster', 'places', 'expiries'];
 
 export interface State {
   authReady: boolean;
@@ -39,12 +39,13 @@ export interface State {
   prior: Record<string, Prior>;
   roster: Record<string, RosterFlight>;
   places: Record<string, Place>;
+  expiries: Record<string, Expiry>;
   settings: Settings;
 }
 
 const empty = (): State => ({
   authReady: false, user: null, loaded: false, pending: false, fromCache: true,
-  flights: {}, sims: {}, events: {}, pilots: {}, prior: {}, roster: {}, places: {}, settings: { ...DEFAULT_SETTINGS },
+  flights: {}, sims: {}, events: {}, pilots: {}, prior: {}, roster: {}, places: {}, expiries: {}, settings: { ...DEFAULT_SETTINGS },
 });
 
 export let state: State = empty();

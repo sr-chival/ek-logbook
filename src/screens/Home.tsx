@@ -7,6 +7,7 @@ import { hm, today, daysBetween, daysAgo, MON } from '../lib/time';
 import { Page, Empty } from '../components/ui';
 import { ImportButton } from '../components/ImportButton';
 import type { ComponentChildren } from 'preact';
+import { sortedExpiries, ExpiryRow } from './Expiries';
 
 export function homeCards(saved: { id: string; hidden?: boolean }[]) {
   // cards added in later versions appear in their default position
@@ -85,6 +86,11 @@ export function Home() {
         <div class="row"><span class="dot" style={{ visibility: 'hidden' }} /><span class="k">Last landing</span><span class="v">{rn.lastLdg ? short(rn.lastLdg) : 'None'}</span></div>
       </div>
     </>,
+    expiry: () => {
+      const list = sortedExpiries(s).filter(x => x.e.date).slice(0, 4);
+      return list.length ? <><Sect title="Expiries" right={<a href="#/expiries">All</a>} />
+        <div class="group">{list.map(({ x, e }) => <ExpiryRow key={x.id} x={x} e={e} />)}</div></> : null;
+    },
     crew: () => <><Sect title="Most flown with" right={<a href="#/pilots">All</a>} />
       <Rows rows={Object.entries(tripsWith(trips, meId)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => [s.pilots[id]?.name || id, n, '#/pilot/' + id])} /></>,
     destinations: () => <><Sect title="Destinations" right={<a href="#/places">All</a>} />

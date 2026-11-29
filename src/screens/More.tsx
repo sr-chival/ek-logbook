@@ -68,7 +68,7 @@ export function More() {
       </Group>
       <div class="lbl" style={{ margin: '0 16px' }}>Roster PDF, Flight Time Report or Training record</div>
 
-      <Group><Row k="Training" s="Sims and checks" href="#/training" /></Group>
+      <Group><Row k="Expiries" href="#/expiries" /><Row k="Training" s="Sims and checks" href="#/training" /></Group>
 
       <Sect title="Prior experience" right={<a href="#/prior/new">Add</a>} />
       {prior.length ? <Group>{prior.map(p => <Row key={p.id} href={'#/prior/' + p.id} k={p.label} s={[p.type, p.role].filter(Boolean).join(' · ')} v={hm(p.minutes)} />)}</Group>

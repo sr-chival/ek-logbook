@@ -83,7 +83,9 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
 2. Done: Places tab (`places` collection, doc id = IATA). Layover and Briefing fields from `PLACE_FIELDS` in
    `lib/config.ts`, city names in `data/airportNames.json`. Briefing content still to be worked out with the
    owner's separate "EK documents" thread (Lido, AOI). Training moved under More.
-3. Next: expiry tracker (medical, licence, LPC/OPC, line check, ELP, passport, visas), some dates from the training record.
+3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
+   months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the
+   reminder window (default 60 days), red within 14 days or expired. No push notifications (would need a server).
 
 ## Commands
 - `npm test` unit tests (synthetic data only).

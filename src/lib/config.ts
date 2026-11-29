@@ -5,6 +5,7 @@ export const HOME_CARDS: Record<string, string> = {
   recent: 'This month and 365 days',
   next: 'Next flight',
   recency: 'RNCY',
+  expiry: 'Expiries',
   crew: 'Most flown with',
   destinations: 'Destinations',
   byYear: 'By year',

@@ -114,6 +114,21 @@ export interface Place {
   updatedAt?: number;
 }
 
+// Licence, medical, checks, documents. Expiry is either a fixed date, or last done + months.
+// link: last done is taken from the training data automatically ('ebt' = latest EBT/LPC sim, 'linecheck' = latest line check).
+export interface Expiry {
+  id: string;
+  name: string;
+  expires?: string;        // fixed expiry date
+  last?: string;           // last done (manual)
+  months?: number;         // validity from last done
+  link?: '' | 'ebt' | 'linecheck';
+  warn?: number;           // days before expiry to turn amber (default 60)
+  note?: string;
+  order?: number;
+  updatedAt?: number;
+}
+
 export interface CustomTheme { id: string; name: string; vars: Record<string, string> }
 
 export interface HomeCard { id: string; hidden?: boolean }
