@@ -90,6 +90,7 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
    (MROT per runway, max shortcut per SID). Brief page `#/brief/CODE` (arrival order) or `#/brief/CODE/dep`
    (departure order, `BRIEF_ORDER`) shows only filled fields. Places search also searches inside every note.
    All content is typed by the owner (Lido, charts, own notes); one-off prefills are delivered as restore files.
+   On the Brief page, long-press any tile or line opens `EditSheet` (edit, Clear, Cancel); `longPress()` in ui.tsx.
    City names in `data/airportNames.json`. Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
    months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the

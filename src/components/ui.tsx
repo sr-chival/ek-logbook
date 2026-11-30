@@ -182,3 +182,42 @@ export function Lights(p: { value?: string; onChange: (v: 'g' | 'a' | 'r' | '') 
 /** Flight number, coloured by its green / amber / red rating. */
 export const FltNo = (p: { flt: string; light?: string }) =>
   <span class={p.light ? 'fltno ' + p.light : undefined}>EK{+p.flt || p.flt}</span>;
+
+/** Long press (0.5 s) handlers for any element. A normal tap or a scroll does nothing. */
+export function longPress(fn: () => void) {
+  let t = 0, x = 0, y = 0;
+  const start = (cx: number, cy: number) => { x = cx; y = cy; clearTimeout(t); t = window.setTimeout(() => { navigator.vibrate?.(10); fn(); }, 500); };
+  const move = (cx: number, cy: number) => { if (Math.abs(cx - x) > 8 || Math.abs(cy - y) > 8) clearTimeout(t); };
+  const stop = () => clearTimeout(t);
+  return {
+    onTouchStart: (e: TouchEvent) => start(e.touches[0].clientX, e.touches[0].clientY),
+    onTouchMove: (e: TouchEvent) => move(e.touches[0].clientX, e.touches[0].clientY),
+    onTouchEnd: stop, onTouchCancel: stop,
+    onMouseDown: (e: MouseEvent) => start(e.clientX, e.clientY), onMouseMove: (e: MouseEvent) => move(e.clientX, e.clientY),
+    onMouseUp: stop, onMouseLeave: stop,
+    onContextMenu: (e: Event) => e.preventDefault(),
+  };
+}
+
+/** Bottom sheet editor for one value. options = tap choices instead of text (Yes/No, A/B/C). */
+export function EditSheet(p: { title: string; value: string; options?: string[]; onSave: (v: string) => void; onClose: () => void }) {
+  const [v, setV] = useState(p.value);
+  const ta = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, []);
+  const done = (val: string) => { if (val !== p.value) p.onSave(val); p.onClose(); };
+  return (
+    <div class="sheet-bg" onClick={p.onClose}>
+      <div class="sheet" onClick={e => e.stopPropagation()}>
+        <div class="sheet-top">
+          <button class="link" onClick={p.onClose}>Cancel</button>
+          <b>{p.title}</b>
+          <button class="link" style={{ fontWeight: 600 }} onClick={() => done(v.trim())}>Save</button>
+        </div>
+        {p.options ? <div class="seg" style={{ display: 'flex' }}>{p.options.map(o =>
+          <button key={o} style={{ flex: 1, padding: '10px' }} class={v === o ? 'on' : ''} onClick={() => done(o)}>{o}</button>)}</div>
+          : <textarea ref={ta} rows={6} value={v} onInput={e => setV((e.target as HTMLTextAreaElement).value)} />}
+        <div class="group" style={{ marginTop: '12px' }}><button class="row" onClick={() => done('')}><span class="k" style={{ color: 'var(--bad)' }}>Clear</span></button></div>
+      </div>
+    </div>
+  );
+}

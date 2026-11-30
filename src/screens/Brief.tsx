@@ -1,7 +1,8 @@
-import { useStore } from '../lib/store';
+import { useState } from 'preact/hooks';
+import { useStore, patch } from '../lib/store';
 import { BRIEFING, BRIEF_FACTS, BRIEF_ORDER, type BriefField } from '../lib/config';
 import { lightMap, fltKey } from '../lib/fltRating';
-import { Page, Sect, Group, Empty, FltNo, day, go } from '../components/ui';
+import { Page, Sect, Group, Empty, FltNo, day, go, longPress, EditSheet } from '../components/ui';
 import { cityOf } from './Places';
 import { starText } from '../lib/privacy';
 
@@ -36,6 +37,9 @@ export function Brief(p: { code: string }) {
   const sections = BRIEF_ORDER[mode].map(k => BRIEFING.find(x => x.key === k)!).filter(Boolean)
     .map(sec => ({ ...sec, items: sec.subs.filter(([k]) => has(k)) })).filter(sec => sec.items.length);
   const hotel = pl?.layover?.hotel?.trim();
+  // long press any tile or line to edit or clear it
+  const [edit, setEdit] = useState<{ group: 'briefing' | 'layover'; key: string; label: string; type?: string } | null>(null);
+  const press = (group: 'briefing' | 'layover', f: BriefField | [string, string]) => longPress(() => setEdit({ group, key: f[0], label: f[1], type: (f as BriefField)[2] }));
   return (
     <Page title={code} back={'#/place/' + code}
       sub={[cityOf(code), pl?.rating ? starText(pl.rating) : ''].filter(Boolean).join(' · ')}
@@ -46,7 +50,7 @@ export function Brief(p: { code: string }) {
       </div>
       {next ? <Group><div class="row"><span class="k"><FltNo flt={next.flt} light={lightMap(s.places)[fltKey(next.flt)]} /> · {next.from} → {next.to} · {day(next.date)} · {next.std}z</span></div></Group> : null}
       {facts.length ? <div class="facts">{facts.map(([k, l]) => (
-        <div key={k} class="fact"><div class="lbl">{l}</div>
+        <div key={k} class="fact pressable" {...press('briefing', [k, l, BRIEF_FACTS.find(x => x[0] === k)![2]] as BriefField)}><div class="lbl">{l}</div>
           <div class={'fv ' + (b[k] === 'Yes' ? 'yes' : b[k] === 'No' ? 'no' : '')}>{k === 'overview_category' ? 'Cat ' + b[k] : b[k]}</div></div>))}
       </div> : null}
       {!sections.length && !facts.length && !hotel ? <Empty>Nothing written for {code} yet</Empty> : null}
@@ -55,15 +59,18 @@ export function Brief(p: { code: string }) {
           <div key={sec.key}>
             <Sect title={sec.label} />
             <Group>{sec.items.map(f => (
-              <div key={f[0]} class="row note-row">
+              <div key={f[0]} class="row note-row pressable" {...press('briefing', f)}>
                 {sec.subs.length > 1 ? <div class="lab">{f[1]}</div> : null}
                 <Value field={f} text={b[f[0]]} />
               </div>))}
             </Group>
           </div>
         ))}
-        {hotel && mode === 'arr' ? <div><Sect title="Hotel" /><Group><div class="row note-row"><div class="btext">{hotel}</div></div></Group></div> : null}
+        {hotel && mode === 'arr' ? <div><Sect title="Hotel" /><Group><div class="row note-row pressable" {...press('layover', ['hotel', 'Hotel'])}><div class="btext">{hotel}</div></div></Group></div> : null}
       </div>
+      {edit ? <EditSheet title={edit.label} value={(edit.group === 'briefing' ? b : pl?.layover || {})[edit.key] || ''}
+        options={edit.type === 'yn' ? ['Yes', 'No'] : edit.type === 'abc' ? ['A', 'B', 'C'] : undefined}
+        onSave={v => patch('places', code, { id: code, [edit.group]: { [edit.key]: v } })} onClose={() => setEdit(null)} /> : null}
     </Page>
   );
 }
