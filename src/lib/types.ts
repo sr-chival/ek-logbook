@@ -150,6 +150,7 @@ export interface Settings {
   base: string;            // home base, trips start and end here
   showRatings?: boolean;   // pilot ratings visible (off by default)
   briefExtra?: Record<string, { key: string; label: string }[]>; // my own briefing fields per section ('facts' or a section key)
-  briefHidden?: string[];  // built-in briefing fields I switched off
+  briefHidden?: string[];
+  visitedExtra?: string[];  // airports I've been to outside this logbook (map only)  // built-in briefing fields I switched off
   updatedAt?: number;
 }

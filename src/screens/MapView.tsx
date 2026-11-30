@@ -1,53 +1,83 @@
 import { useMemo, useState } from 'preact/hooks';
-import { geoNaturalEarth1, geoPath } from 'd3-geo';
-import { feature } from 'topojson-client';
-import LAND from 'world-atlas/land-110m.json';
+import { geoProjection, geoPath } from 'd3-geo';
+import { feature, mesh } from 'topojson-client';
+import { Plus } from 'lucide-preact';
+import WORLD from 'world-atlas/countries-110m.json';
 import GEO from '../data/airportGeo.json';
-import { useStore } from '../lib/store';
-import { Page, Group, Sect, go } from '../components/ui';
+import { useStore, saveSettings } from '../lib/store';
+import { Page, Group, Sect, Row, EditSheet, go, toast } from '../components/ui';
 import { placeIndex, cityOf } from './Places';
 import { flag, countryName } from '../lib/countries';
 
 const geo = GEO as unknown as Record<string, [number, number, string]>;
-const W = 1000, H = 520;
-// centred on the Gulf so most of the network sits mid-map
-const projection = geoNaturalEarth1().rotate([-50, 0]).fitExtent([[4, 4], [W - 4, H - 4]], { type: 'Sphere' } as any);
+const W = 1000;
+// Miller projection: the classic flat wall-map look. Antarctica left out.
+const miller = (l: number, p: number) => [l, 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * p))] as [number, number];
+const world = WORLD as any;
+const countries = feature(world, world.objects.countries) as any;
+countries.features = countries.features.filter((f: any) => f.id !== '010');
+const projection = geoProjection(miller).fitWidth(W, countries);
+const path = geoPath(projection);
+const H = Math.ceil(path.bounds(countries)[1][1]) + 2;
 
-/** Where I've been: a dot per airport visited (bigger = more visits), and the countries. Drawn offline. */
+/** Where I've been: a dot per airport (flown in the logbook, or added to "Also been to"), plus countries. Offline. */
 export function MapView() {
   const s = useStore();
   const [sel, setSel] = useState<string | null>(null);
-  const land = useMemo(() => geoPath(projection)(feature(LAND as any, (LAND as any).objects.land) as any) || '', []);
+  const [adding, setAdding] = useState(false);
+  const shapes = useMemo(() => ({
+    land: path(countries) || '',
+    borders: path(mesh(world, world.objects.countries, (a: any, b: any) => a !== b) as any) || '',
+  }), []);
   const base = s.settings.base || 'DXB';
-  const visited = Object.values(placeIndex(s)).filter(p => p.visits > 0 && geo[p.code]);
-  const countries: Record<string, number> = {};
-  for (const p of visited) countries[geo[p.code][2]] = (countries[geo[p.code][2]] || 0) + p.visits;
+  const extra = (s.settings.visitedExtra || []).filter(c => geo[c]);
+  const idx = placeIndex(s);
+  const flown = Object.values(idx).filter(p => p.visits > 0 && geo[p.code]).map(p => p.code);
+  const all = [...new Set([...flown, ...extra])];
+  const visits = (c: string) => idx[c]?.visits || 0;
+  const byCountry: Record<string, number> = {};
+  for (const c of all) byCountry[geo[c][2]] = (byCountry[geo[c][2]] || 0) + visits(c);
+  // dots stay a similar size on screen whether the map is phone width or iPad width
+  const r = 4.5 * Math.max(1, 760 / Math.min(window.innerWidth, 1100));
   const xy = (c: string) => projection([geo[c][1], geo[c][0]])!;
-  const selP = visited.find(p => p.code === sel);
+  const setExtra = (list: string[]) => saveSettings({ visitedExtra: [...new Set(list)].sort() });
+  const add = (text: string) => {
+    const codes = text.toUpperCase().split(/[^A-Z]+/).filter(Boolean);
+    const bad = codes.filter(c => !geo[c]);
+    if (bad.length) toast(`Unknown: ${bad.join(', ')}`);
+    setExtra([...(s.settings.visitedExtra || []), ...codes.filter(c => geo[c])]);
+  };
   return (
-    <Page title="Map" back="#/places">
+    <Page title="Map" back="#/places" actions={<button class="tbtn bold" onClick={() => setAdding(true)}>Add</button>}>
       <div class="map">
         <svg viewBox={`0 0 ${W} ${H}`} onClick={() => setSel(null)}>
-          <path d={geoPath(projection)({ type: 'Sphere' } as any) || ''} class="sea" />
-          <path d={land} class="land" />
-          {geo[base] ? (() => { const [x, y] = xy(base); return <circle cx={x} cy={y} r={7} class="base" />; })() : null}
-          {visited.map(p => {
-            const [x, y] = xy(p.code);
-            return <circle key={p.code} cx={x} cy={y} r={3.5 + Math.sqrt(p.visits) * 1.6} class={'dot' + (sel === p.code ? ' on' : '')}
-              onClick={e => { e.stopPropagation(); sel === p.code ? go('#/place/' + p.code) : setSel(p.code); }} />;
+          <path d={shapes.land} class="land" />
+          <path d={shapes.borders} class="borders" />
+          {geo[base] ? (() => { const [x, y] = xy(base); return <circle cx={x} cy={y} r={r + 3} class="base" />; })() : null}
+          {all.map(c => {
+            const [x, y] = xy(c);
+            return <circle key={c} cx={x} cy={y} r={r} class={'dot' + (sel === c ? ' on' : '')}
+              onClick={e => { e.stopPropagation(); sel === c && idx[c] ? go('#/place/' + c) : setSel(c); }} />;
           })}
-          {selP ? (() => { const [x, y] = xy(selP.code); return <text x={x} y={y - 14} class="maplabel">{selP.code}</text>; })() : null}
+          {sel && geo[sel] ? (() => { const [x, y] = xy(sel); return <text x={x} y={y - 12} class="maplabel">{sel}</text>; })() : null}
         </svg>
       </div>
-      {selP ? <Group><a class="row" href={'#/place/' + selP.code}><span class="code">{selP.code}</span><span class="k">{cityOf(selP.code)}</span><span class="v">{selP.visits}</span></a></Group> : null}
+      {sel ? <Group><Row left={<span class="code">{sel}</span>} k={cityOf(sel) || sel} v={visits(sel) || ''} href={idx[sel] ? '#/place/' + sel : undefined} /></Group> : null}
       <Group class="stat2">
-        <div><div class="lbl">Airports</div><div class="n">{visited.length}</div></div>
-        <div><div class="lbl">Countries</div><div class="n">{Object.keys(countries).length}</div></div>
+        <div><div class="lbl">Airports</div><div class="n">{all.length}</div></div>
+        <div><div class="lbl">Countries</div><div class="n">{Object.keys(byCountry).length}</div></div>
       </Group>
       <Sect title="Countries" />
-      <Group>{Object.entries(countries).sort((a, b) => b[1] - a[1]).map(([c, n]) => (
-        <div key={c} class="row"><span class="k">{flag(c)} {countryName(c)}</span><span class="v">{n}</span></div>))}
+      <Group>{Object.entries(byCountry).sort((a, b) => b[1] - a[1] || countryName(a[0]).localeCompare(countryName(b[0]))).map(([c, n]) => (
+        <div key={c} class="row"><span class="k">{flag(c)} {countryName(c)}</span><span class="v">{n || ''}</span></div>))}
       </Group>
+      <Sect title="Also been to" />
+      <Group>
+        {extra.map(c => <Row key={c} left={<span class="code">{c}</span>} k={cityOf(c) || c}
+          right={<button class="link" style={{ color: 'var(--bad)' }} onClick={() => setExtra(extra.filter(x => x !== c))}>Remove</button>} />)}
+        <Row left={<Plus size={20} class="acc" />} k={<span class="acc">Add airport</span>} onClick={() => setAdding(true)} />
+      </Group>
+      {adding ? <EditSheet title="Airport codes" value="" onSave={add} onClose={() => setAdding(false)} /> : null}
     </Page>
   );
 }

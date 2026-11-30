@@ -40,7 +40,7 @@ export function More() {
       for (const c of COLLS) for (const x of d[c] || []) items.push({ c, id: x.id, data: x });
       await bulk(items);
       if (d.settings) saveSettings(d.settings);
-      toast(`Restored ${items.length} records`);
+      toast(items.length ? `Restored ${items.length} records` : "Restored");
     } catch (err: any) { toast(err.message); }
   };
   const csv = () => {
