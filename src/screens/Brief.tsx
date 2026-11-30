@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useStore, patch } from '../lib/store';
-import { BRIEFING, BRIEF_FACTS, BRIEF_ORDER, type BriefField } from '../lib/config';
+import { briefTemplate, BRIEF_ORDER, type BriefField } from '../lib/config';
 import { lightMap, fltKey } from '../lib/fltRating';
 import { Page, Sect, Group, Empty, FltNo, day, go, longPress, EditSheet } from '../components/ui';
 import { cityOf } from './Places';
@@ -32,6 +32,7 @@ export function Brief(p: { code: string }) {
   const next = mode === 'dep' ? nextDep : nextArr;
   const pl = s.places[code];
   const b = pl?.briefing || {};
+  const { facts: BRIEF_FACTS, sections: BRIEFING } = briefTemplate(s.settings);
   const has = (k: string) => !!b[k]?.trim();
   const facts = BRIEF_FACTS.filter(([k]) => has(k));
   const sections = BRIEF_ORDER[mode].map(k => BRIEFING.find(x => x.key === k)!).filter(Boolean)

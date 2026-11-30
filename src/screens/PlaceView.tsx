@@ -2,8 +2,10 @@ import { useStore, patch } from '../lib/store';
 import { buildTrips } from '../lib/trips';
 import { useState } from 'preact/hooks';
 import { ChevronDown, ChevronUp } from 'lucide-preact';
-import { PLACE_FIELDS, BRIEFING, BRIEF_FACTS, type BriefField } from '../lib/config';
-import { Page, AutoText, Sect, Group, Row, day, Stars, Lights, FltNo } from '../components/ui';
+import { PLACE_FIELDS, briefTemplate, type BriefField } from '../lib/config';
+import { addBriefField } from '../lib/briefTemplate';
+import { Page, AutoText, Sect, Group, Row, day, Stars, Lights, FltNo, EditSheet } from '../components/ui';
+import { Plus } from 'lucide-preact';
 import { fltKey } from '../lib/fltRating';
 import { cityOf, placeIndex } from './Places';
 import TZ from '../data/airportTz.json';
@@ -40,6 +42,9 @@ export function PlaceView(p: { code: string }) {
     </div>
   );
   const b = pl?.briefing || {};
+  const { facts: BRIEF_FACTS, sections: BRIEFING } = briefTemplate(s.settings);
+  const [adding, setAdding] = useState<string | null>(null);
+  const addRow = (sec: string) => <Row key="add" left={<Plus size={20} class="acc" />} k={<span class="acc">Add field</span>} onClick={() => setAdding(sec)} />;
   // facts: short one-line values, Yes/No and Cat A/B/C as segmented controls
   const fact = ([k, l, t]: BriefField) => {
     if (t === 'yn' || t === 'abc') {
@@ -77,7 +82,7 @@ export function PlaceView(p: { code: string }) {
           <Group>
             <Row k="Facts" onClick={() => toggle('facts')} v={(() => { const n = BRIEF_FACTS.filter(([k]) => b[k]?.trim()).length; return n ? `${n} / ${BRIEF_FACTS.length}` : ''; })()}
               right={open.has('facts') ? <ChevronUp size={18} class="chev" /> : <ChevronDown size={18} class="chev" />} />
-            {open.has('facts') ? BRIEF_FACTS.map(fact) : null}
+            {open.has('facts') ? <>{BRIEF_FACTS.map(fact)}{addRow('facts')}</> : null}
           </Group>
           {BRIEFING.filter(sec => sec.key !== 'overview' || b.overview?.trim()).map(sec => {
             const filled = sec.subs.filter(([k]) => pl?.briefing?.[k]?.trim()).length;
@@ -85,7 +90,7 @@ export function PlaceView(p: { code: string }) {
             return <Group key={sec.key}>
               <Row k={sec.label} onClick={() => { const n = new Set(open); isOpen ? n.delete(sec.key) : n.add(sec.key); setOpen(n); }}
                 v={filled ? `${filled} / ${sec.subs.length}` : ''} right={isOpen ? <ChevronUp size={18} class="chev" /> : <ChevronDown size={18} class="chev" />} />
-              {isOpen ? sec.subs.map(([k, l, , hint]) => field('briefing', k, l, hint)) : null}
+              {isOpen ? <>{sec.subs.map(([k, l, , hint]) => field('briefing', k, l, hint))}{addRow(sec.key)}</> : null}
             </Group>;
           })}
           {trips.length ? <>
@@ -98,6 +103,7 @@ export function PlaceView(p: { code: string }) {
           </> : null}
         </div>
       </div>
+      {adding ? <EditSheet title="New field" value="" onSave={v => addBriefField(adding, v)} onClose={() => setAdding(null)} /> : null}
     </Page>
   );
 }

@@ -91,6 +91,9 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
    (departure order, `BRIEF_ORDER`) shows only filled fields. Places search also searches inside every note.
    All content is typed by the owner (Lido, charts, own notes); one-off prefills are delivered as restore files.
    On the Brief page, long-press any tile or line opens `EditSheet` (edit, Clear, Cancel); `longPress()` in ui.tsx.
+   The owner can add own fields per section (airport page "Add field", or More > Briefing template) and switch
+   built-in fields off: `settings.briefExtra` / `briefHidden`, merged by `briefTemplate()`. Always render the
+   briefing through `briefTemplate(settings)`, never `BRIEFING` directly. Removing a field hides it; notes are kept.
    City names in `data/airportNames.json`. Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
    months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the

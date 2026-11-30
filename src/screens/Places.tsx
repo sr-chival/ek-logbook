@@ -3,13 +3,16 @@ import { useStore } from '../lib/store';
 import { buildTrips } from '../lib/trips';
 import { daysAgo } from '../lib/time';
 import { Page, Empty, Group, Row, Sect, day } from '../components/ui';
-import { BRIEFING, BRIEF_FACTS, PLACE_FIELDS } from '../lib/config';
+import { briefTemplate, PLACE_FIELDS } from '../lib/config';
 
-const LABELS: Record<string, string> = Object.fromEntries([
-  ...BRIEF_FACTS.map(([k, l]) => [k, l]),
-  ...BRIEFING.flatMap(sec => sec.subs.map(([k, l]) => [k, l === 'Notes' || l === 'Procedure' ? sec.label : `${sec.label}: ${l}`])),
-  ...PLACE_FIELDS.layover.map(([k, l]) => [k, l]),
-]);
+function labelsFor(st: Parameters<typeof briefTemplate>[0]): Record<string, string> {
+  const t = briefTemplate(st);
+  return Object.fromEntries([
+    ...t.facts.map(([k, l]) => [k, l]),
+    ...t.sections.flatMap(sec => sec.subs.map(([k, l]) => [k, l === 'Notes' || l === 'Procedure' ? sec.label : `${sec.label}: ${l}`])),
+    ...PLACE_FIELDS.layover.map(([k, l]) => [k, l]),
+  ]);
+}
 import NAMES from '../data/airportNames.json';
 import { starText } from '../lib/privacy';
 
@@ -41,6 +44,7 @@ export function Places() {
   if (ql) list = list.filter(p => p.code.toLowerCase().includes(ql) || cityOf(p.code).toLowerCase().includes(ql));
   list.sort((a, b) => (b.next ? 1 : 0) - (a.next ? 1 : 0) || (a.next && b.next ? a.next.localeCompare(b.next) : 0) || b.visits - a.visits || a.code.localeCompare(b.code));
   const addable = /^[a-z]{3}$/.test(ql) && !idx[ql.toUpperCase()];
+  const LABELS = labelsFor(s.settings);
   // search inside every note: the matching line, with where it came from
   const hits: { code: string; label: string; line: string; brief: boolean }[] = [];
   if (ql.length >= 3) for (const pl of Object.values(s.places)) for (const [g, fields] of [['briefing', pl.briefing], ['layover', pl.layover]] as const) for (const [k, v] of Object.entries(fields || {})) {

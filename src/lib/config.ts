@@ -80,3 +80,18 @@ export function gradeLabel(g?: string): string {
   if (/^AOCL|^IAOCL|^L2$/.test(u)) return 'LTC';
   return u;
 }
+
+import type { Settings } from './types';
+/** The briefing template with my own fields added and switched-off fields removed. Own fields go before "Notes". */
+export function briefTemplate(st: Settings) {
+  const hidden = new Set(st.briefHidden || []);
+  const extra = (k: string): BriefField[] => (st.briefExtra?.[k] || []).map(f => [f.key, f.label] as BriefField);
+  const facts = [...BRIEF_FACTS.filter(([k]) => !hidden.has(k)), ...extra('facts')];
+  const sections = BRIEFING.map(sec => {
+    const own = sec.subs.filter(([k]) => !hidden.has(k) || k === sec.key);
+    const notesAt = own.findIndex(([k]) => k === sec.key);
+    const subs = notesAt < 0 ? [...own, ...extra(sec.key)] : [...own.slice(0, notesAt), ...extra(sec.key), ...own.slice(notesAt)];
+    return { ...sec, subs };
+  });
+  return { facts, sections };
+}
