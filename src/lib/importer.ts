@@ -2,7 +2,7 @@
 // stars, ratings and sim lengths the user set are never overwritten. Unchanged records are skipped.
 import { state, bulk, saveSettings, type Coll } from './store';
 import { parseFlightReport, parseTrainingReport, detectReport } from './importEk';
-import { parseRosterLines, itemsToLines } from './rosterPdf';
+import { parseRosterLines, itemsToLines, parseSeniority } from './rosterPdf';
 
 const FLIGHT_FIELDS = ['date', 'type', 'flt', 'reg', 'from', 'to', 'atd', 'ata', 'block', 'stick', 'tko', 'ldg', 'sdc', 'crew', 'role', 'src'] as const;
 const SIM_FIELDS = ['date', 'event', 'fleet', 'rank', 'category', 'footprint', 'device', 'result', 'status', 'trainer', 'src'] as const;
@@ -11,7 +11,7 @@ const EVENT_FIELDS = ['date', 'event', 'fleet', 'category', 'result', 'status', 
 const pick = (o: any, keys: readonly string[]) => { const r: any = {}; for (const k of keys) if (o[k] !== undefined) r[k] = o[k]; return r; };
 const same = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
 
-export interface ImportResult { kind: 'flights' | 'training' | 'roster'; added: number; updated: number; unchanged: number; extra?: string }
+export interface ImportResult { kind: 'flights' | 'training' | 'roster' | 'pilots'; added: number; updated: number; unchanged: number; extra?: string }
 
 export async function importFile(file: File): Promise<ImportResult> {
   // iPhone Files can rename or retype downloads, so detect by content: xlsx starts with "PK", a roster file with "{"
@@ -109,6 +109,9 @@ export async function importRosterPdf(file: File): Promise<ImportResult> {
     const tc = await (await doc.getPage(i)).getTextContent();
     pages.push((tc.items as any[]).filter(it => 'str' in it).map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5] })));
   }
+  // the crew portal seniority list comes through the same button
+  const seniority = itemsToLines(pages.slice(0, 1), undefined, true);
+  if (seniority.some(l => /Staff No \| Name \| Grade \| Fleet/.test(l))) return importSeniority(parseSeniority(itemsToLines(pages, undefined, true)));
   const r = parseRosterLines(itemsToLines(pages));
   if (!r.flights.length) throw new Error('No flights found in this roster.');
   // the PDF covers start..end in local time; UTC dates can sit one day either side
@@ -134,4 +137,20 @@ function writeRoster(flights: any[], inScope: (date: string) => boolean): Import
   for (const r of Object.values(state.roster)) if (inScope(r.date) && !ids.has(r.id)) { writes.push({ c: 'roster', id: r.id, data: null }); removed++; }
   bulk(writes);
   return { kind: 'roster', ...counts, extra: removed ? `${removed} removed` : undefined };
+}
+
+/** Seniority list: adds pilots I don't have; for ones I have, only rank and fleet change (names, notes, ratings stay). */
+function importSeniority(list: ReturnType<typeof parseSeniority>): ImportResult {
+  const counts = { added: 0, updated: 0, unchanged: 0 };
+  const writes: W[] = [];
+  const meId = state.settings.me?.id;
+  for (const p of list) {
+    if (p.id === meId) continue;
+    const ex = state.pilots[p.id];
+    if (!ex) { writes.push({ c: 'pilots', id: p.id, data: { id: p.id, name: p.name, rank: p.rank, fleet: p.fleet, doj: p.doj } }); counts.added++; }
+    else if (ex.rank !== p.rank || ex.fleet !== p.fleet || ex.doj !== p.doj) { writes.push({ c: 'pilots', id: p.id, data: { rank: p.rank, fleet: p.fleet, doj: p.doj } }); counts.updated++; }
+    else counts.unchanged++;
+  }
+  bulk(writes);
+  return { kind: 'pilots', ...counts };
 }

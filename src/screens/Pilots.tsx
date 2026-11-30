@@ -29,7 +29,7 @@ export function Pilots() {
   const ql = q.toLowerCase().trim();
   let ps = Object.values(s.pilots).filter(p => p.id !== s.settings.me?.id).map(p => ({ ...p, ...(agg[p.id] || { n: 0, last: '' }) }));
   if (ql) ps = ps.filter(p => [p.name, p.id, p.note, p.grade, ...(p.tags || [])].join(' ').toLowerCase().includes(ql));
-  if (show === 'CA' || show === 'FO') ps = ps.filter(p => (p.rank === 'SFO' ? 'FO' : p.rank) === show);
+  if (!ql && (show === 'CA' || show === 'FO')) ps = ps.filter(p => (p.rank === 'SFO' ? 'FO' : p.rank) === show);
   if (show === 'notes') ps = ps.filter(p => p.note);
   if (show === 'trainers') ps = ps.filter(p => p.grade);
   if (show === 'rated' && shown) ps = ps.filter(p => p.rating);

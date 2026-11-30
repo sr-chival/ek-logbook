@@ -28,3 +28,21 @@ describe('roster pdf', () => {
   });
   it('rejects other PDFs', () => expect(() => parseRosterLines(['hello'])).toThrow());
 });
+
+import { parseSeniority } from '../../src/lib/rosterPdf';
+describe('seniority list', () => {
+  const lines = [
+    'Seniority List', 'Staff No | Name | Grade | Fleet | BID Group | DOJ',
+    '111111 | ANNA TEST | CA | 380 | 1 | 15-Jan-04',
+    '222222 | BOB SKIP | CA | 777 | 1 | 15-Jan-04',
+    'JOSE MARIA FERNANDEZ', '333333 | FO | 380 | 4 | 10-Apr-22', 'RODRIGUEZ',
+    '444444 | CARL AIRBUS | FO | 350 | 2 | 01-Jan-20',
+  ];
+  const r = parseSeniority(lines);
+  it('keeps A380, skips 777 and 350, joins wrapped names', () => {
+    expect(r.map(p => p.id)).toEqual(['111111', '333333']);
+    expect(r[1]).toEqual({ id: '333333', name: 'Jose Maria Fernandez Rodriguez', rank: 'FO', fleet: '380', doj: '2022-04-10' });
+    expect(r[0].doj).toBe('2004-01-15');
+  });
+  it('rejects other PDFs', () => expect(() => parseSeniority(['hello'])).toThrow());
+});

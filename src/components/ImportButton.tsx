@@ -13,7 +13,7 @@ export function ImportButton(p: { label?: string }) {
     setBusy(true);
     try {
       const r = await importFile(file);
-      const what = { flights: 'Flights', training: 'Training', roster: 'Roster' }[r.kind];
+      const what = { flights: 'Flights', training: 'Training', roster: 'Roster', pilots: 'Pilots' }[r.kind];
       toast(`${what}: ${r.added} new, ${r.updated} updated, ${r.unchanged} unchanged${r.extra ? '. ' + r.extra : ''}`);
     } catch (err: any) { toast(err.message || String(err)); }
     setBusy(false);

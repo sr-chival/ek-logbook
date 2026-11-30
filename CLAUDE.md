@@ -57,6 +57,11 @@ and years, so keep the code easy to change and never break or lose existing data
 - The owner logs every flight by hand in the app. EK imports are the backup path and must merge, not duplicate
   (same id format, plus a +-1 day twin match for manual flights in `importer.ts`).
 
+## Seniority list
+The crew portal "Seniority List" PDF imports through the same Import button (`parseSeniority()` in `lib/rosterPdf.ts`).
+777 and 350 fleets are skipped (owner's choice). New pilots are added with rank, fleet and joining date; existing
+pilots only get rank/fleet/doj updated, never their name, notes or ratings. Pilot search ignores the CA/FO filter.
+
 ## Monthly roster
 The owner imports the EK "My Roster" PDF directly (More > Import). `lib/rosterPdf.ts` reads it with pdf.js,
 converts local times to UTC with `data/airportTz.json` (add missing EK airports there), and replaces the plan

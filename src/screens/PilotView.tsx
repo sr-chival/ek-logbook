@@ -19,7 +19,7 @@ export function PilotView(p: { id: string }) {
   const sims = sortByDate(s.sims).filter(x => x.trainer?.id === p.id);
   const checks = sortByDate(s.events).filter(x => x.trainer?.id === p.id);
   return (
-    <Page title={pl.name} sub={[gradeLabel(pl.grade) || pl.rank, pl.id.startsWith('x-') ? '' : pl.id].filter(Boolean).join(' · ')} back="#/pilots" actions={<a class="tbtn" href={'#/pilot-edit/' + pl.id}>Edit</a>}>
+    <Page title={pl.name} sub={[gradeLabel(pl.grade) || pl.rank, pl.id.startsWith('x-') ? '' : pl.id, pl.doj ? 'joined ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+pl.doj.slice(5, 7) - 1] + ' ' + pl.doj.slice(0, 4) : ''].filter(Boolean).join(' · ')} back="#/pilots" actions={<a class="tbtn" href={'#/pilot-edit/' + pl.id}>Edit</a>}>
       <div class="cols">
         <div>
           <Sect title="Together" />
