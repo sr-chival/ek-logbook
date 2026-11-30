@@ -100,7 +100,10 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
    The owner can add own fields per section (airport page "Add field", or More > Briefing template) and switch
    built-in fields off: `settings.briefExtra` / `briefHidden`, merged by `briefTemplate()`. Always render the
    briefing through `briefTemplate(settings)`, never `BRIEFING` directly. Removing a field hides it; notes are kept.
-   City names in `data/airportNames.json`. Training moved under More.
+   City names in `data/airportNames.json`, coordinates + country in `data/airportGeo.json` (add new EK airports to
+   airportTz, airportNames and airportGeo). Places > Map (`#/map`): offline world map (d3-geo + world-atlas land-110m),
+   a dot per visited airport sized by visits, countries visited. No ratings on the map (owner).
+   Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
    months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the
    reminder window (default 60 days), red within 14 days or expired. No push notifications (would need a server).

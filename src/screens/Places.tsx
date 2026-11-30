@@ -53,7 +53,7 @@ export function Places() {
     hits.push({ code: pl.id, label: LABELS[k] || k, line: line.trim(), brief: g === 'briefing' });
   }
   return (
-    <Page title="Places">
+    <Page title="Places" actions={<a class="tbtn bold" href="#/map">Map</a>}>
       <input type="search" class="search" placeholder="Search airports and notes" value={q} onInput={e => setQ((e.target as HTMLInputElement).value)} />
       {addable ? <Group><Row k={`Add ${ql.toUpperCase()}`} s={cityOf(ql.toUpperCase())} href={'#/place/' + ql.toUpperCase()} /></Group> : null}
       {hits.length ? <>

@@ -264,3 +264,12 @@ textarea.bare::placeholder { color: #5a5a5f; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .pressable { cursor: default; -webkit-touch-callout: none; }
 .pressable:active { opacity: .7; transition: opacity .3s .2s; }
+/* where I've been map */
+.map { background: var(--card); border-radius: var(--r); overflow: hidden; margin-bottom: 12px; }
+.map svg { display: block; width: 100%; height: auto; }
+.map .sea { fill: var(--card); }
+.map .land { fill: var(--card2); stroke: var(--bg); stroke-width: .6; }
+.map .dot { fill: var(--acc); fill-opacity: .85; stroke: var(--card); stroke-width: 1.5; cursor: pointer; }
+.map .dot.on { fill: var(--text); }
+.map .base { fill: none; stroke: var(--acc); stroke-width: 2.5; }
+.map .maplabel { fill: var(--text); font-size: 22px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 5px; }
