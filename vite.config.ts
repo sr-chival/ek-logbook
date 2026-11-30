@@ -6,7 +6,7 @@ import pkg from './package.json';
 export default defineConfig({
   // relative base so the build works under https://<user>.github.io/ek-logbook/
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(`${pkg.version} (${new Date().toISOString().slice(0, 10)})`) },
+  define: { __APP_VERSION__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   plugins: [
     preact(),
     VitePWA({

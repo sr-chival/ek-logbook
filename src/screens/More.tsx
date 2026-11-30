@@ -1,4 +1,5 @@
-import { useRef } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
+import { syncNow, updateApp } from '../lib/update';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useStore, saveSettings, bulk, eraseAll, COLLS, type Coll } from '../lib/store';
@@ -21,6 +22,7 @@ function download(name: string, text: string, type: string) {
 export function More() {
   const s = useStore();
   const restoreRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
   const prior = Object.values(s.prior).sort((a, b) => (a.from || '').localeCompare(b.from || ''));
   const themes = [...Object.entries(BUILTIN).map(([id, t]) => ({ id, name: t.name, custom: false })), ...s.settings.customThemes.map(t => ({ id: t.id, name: t.name, custom: true }))];
 
@@ -105,10 +107,17 @@ export function More() {
       <Sect title="Account" />
       <Group>
         <Row k={s.settings.me?.name || 'Signed in'} s={s.user?.email} v={s.pending ? 'Syncing' : 'Synced'} />
+        <Row k={busy ? 'Syncing…' : 'Sync and update'} v={__APP_VERSION__} onClick={async () => {
+          if (busy) return;
+          setBusy(true);
+          const synced = await syncNow().catch(() => false);
+          const u = await updateApp().catch(() => 'latest' as const);
+          setBusy(false);
+          toast(u === 'offline' ? 'No connection' : u === 'updating' ? 'Updating' : synced ? 'Synced. Up to date' : 'Up to date');
+        }} />
         <Row k="Sign out" onClick={() => { if (confirm('Sign out on this device?')) signOut(auth!); }} />
         <Row k="Erase everything" danger onClick={erase} />
       </Group>
-      <div class="lbl" style={{ textAlign: 'center', margin: '24px 0' }}>{__APP_VERSION__}</div>
     </Page>
   );
 }

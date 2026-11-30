@@ -16,6 +16,8 @@ and years, so keep the code easy to change and never break or lose existing data
   Firestore with `persistentLocalCache` = full offline copy on each device, syncs automatically.
 - `vite-plugin-pwa` precaches the whole app (including the lazy `xlsx` chunk) so it opens with no signal.
   `registerType: 'prompt'` + `components/UpdateBanner.tsx` shows "New version ready" instead of reloading mid-edit.
+  iOS sometimes misses that, so More > Account has "Sync and update" (`lib/update.ts`): reconnects Firestore, then
+  checks for a new service worker and reloads into it. Version = build time (UTC), shown on that row.
 - Hosted on GitHub Pages, deployed by `.github/workflows/deploy.yml` on every push to `main`.
   Pages source must be set to "GitHub Actions".
 
