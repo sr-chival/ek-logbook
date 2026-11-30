@@ -74,6 +74,7 @@ export interface Pilot {
   grade?: string;          // trainer grade (TRE, TRI, SFI...)
   fleet?: string;          // from the seniority list
   doj?: string;            // date joined EK, from the seniority list
+  nat?: string;            // nationality, ISO code (mine)
   // mine
   note?: string;
   rating?: number;

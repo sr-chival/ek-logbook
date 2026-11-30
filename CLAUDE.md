@@ -47,6 +47,7 @@ and years, so keep the code easy to change and never break or lose existing data
 - Crew complement (`crewType()`): 4+ pilots = ULR, 3 = 3 pilot, 2 = turnaround (out and back, under 6 h on the ground)
   or layover. Shown as a pill on the flight list and as filters.
 - All times 24 hour: use `TimeInput` (text), never `<input type=time>` (iPhone shows AM/PM).
+- Pilot nationality: ISO code in `pilot.nat`, picked from `data/countries.json` (`lib/countries.ts`), shown as flag + name. Pilot sorts include Nationality and Staff no.
 - Pilots can be added without flying together (Pilots > Add). Instructor titles: TRI TRE SFI SFE LTC STC (`gradeLabel()` maps EK codes).
 - Reg field starts as A6E.
 - Flight search: every word must match. `ek7`/`7` = exact flight number, a known 3-letter airport = exact from/to.

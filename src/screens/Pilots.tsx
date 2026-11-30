@@ -5,6 +5,7 @@ import { Page, Empty, Group, Row, Sect, day } from '../components/ui';
 import { buildTrips, tripsWith } from '../lib/trips';
 import { useRatingsShown, starText } from '../lib/privacy';
 import { gradeLabel } from '../lib/config';
+import { flag, countryName } from '../lib/countries';
 import { saveSettings } from '../lib/store';
 
 const mem = { q: '', sort: 'count', show: 'CA' };
@@ -28,7 +29,7 @@ export function Pilots() {
 
   const ql = q.toLowerCase().trim();
   let ps = Object.values(s.pilots).filter(p => p.id !== s.settings.me?.id).map(p => ({ ...p, ...(agg[p.id] || { n: 0, last: '' }) }));
-  if (ql) ps = ps.filter(p => [p.name, p.id, p.note, p.grade, ...(p.tags || [])].join(' ').toLowerCase().includes(ql));
+  if (ql) ps = ps.filter(p => [p.name, p.id, p.note, p.grade, countryName(p.nat), ...(p.tags || [])].join(' ').toLowerCase().includes(ql));
   if (!ql && (show === 'CA' || show === 'FO')) ps = ps.filter(p => (p.rank === 'SFO' ? 'FO' : p.rank) === show);
   if (show === 'notes') ps = ps.filter(p => p.note);
   if (show === 'trainers') ps = ps.filter(p => p.grade);
@@ -40,10 +41,12 @@ export function Pilots() {
     az: (a, b) => a.name.localeCompare(b.name),
     za: (a, b) => b.name.localeCompare(a.name),
     rateHi: (a, b) => (b.rating || 0) - (a.rating || 0) || a.name.localeCompare(b.name),
+    nat: (a, b) => (a.nat ? 0 : 1) - (b.nat ? 0 : 1) || countryName(a.nat).localeCompare(countryName(b.nat)) || a.name.localeCompare(b.name),
+    staff: (a, b) => (/^\d+$/.test(a.id) ? +a.id : 1e9) - (/^\d+$/.test(b.id) ? +b.id : 1e9),
     rateLo: (a, b) => (a.rating || 99) - (b.rating || 99) || a.name.localeCompare(b.name),
   };
   ps.sort(cmp[srt] || cmp.count);
-  const SORTS: [string, string][] = [['count', 'Most flown'], ['recent', 'Recent'], ['az', 'A to Z'], ['za', 'Z to A'], ...(shown ? [['rateHi', 'Rating high to low'], ['rateLo', 'Rating low to high']] as [string, string][] : [])];
+  const SORTS: [string, string][] = [['count', 'Most flown'], ['recent', 'Recent'], ['az', 'A to Z'], ['za', 'Z to A'], ['nat', 'Nationality'], ['staff', 'Staff no.'], ...(shown ? [['rateHi', 'Rating high to low'], ['rateLo', 'Rating low to high']] as [string, string][] : [])];
   const SHOWS: [string, string][] = [['CA', 'Captains'], ['FO', 'First officers'], ['all', 'All pilots'], ['trainers', 'Instructors'], ['notes', 'With notes'], ...(shown ? [['rated', 'Rated']] as [string, string][] : [])];
   const active = (srt !== 'count' ? 1 : 0) + (show !== 'CA' ? 1 : 0);
 
@@ -64,8 +67,8 @@ export function Pilots() {
       </> : null}
       {!ps.length ? <Empty>No pilots</Empty> : <Group>{ps.slice(0, 400).map(p => (
         <Row key={p.id} href={'#/pilot/' + p.id}
-          k={<>{p.name}{shown && p.rating ? <span class="rate"> {starText(p.rating)}</span> : null}</>}
-          s={shown && p.note ? p.note.split('\n')[0] : [gradeLabel(p.grade) || p.rank, p.last ? day(p.last) : ''].filter(Boolean).join(' · ')}
+          k={<>{p.nat ? flag(p.nat) + ' ' : ''}{p.name}{shown && p.rating ? <span class="rate"> {starText(p.rating)}</span> : null}</>}
+          s={srt === 'nat' ? [countryName(p.nat) || 'No nationality', gradeLabel(p.grade) || p.rank].filter(Boolean).join(' · ') : srt === 'staff' ? [p.id.startsWith('x-') ? 'No staff no.' : p.id, gradeLabel(p.grade) || p.rank].join(' · ') : shown && p.note ? p.note.split('\n')[0] : [gradeLabel(p.grade) || p.rank, p.last ? day(p.last) : ''].filter(Boolean).join(' · ')}
           v={p.n || ''} />))}
       </Group>}
     </Page>
