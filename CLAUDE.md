@@ -109,6 +109,9 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
    flat Miller projection with country borders (countries-110m, no Antarctica), same-size dots (owner), countries list.
    "Also been to" = `settings.visitedExtra` (airports outside the logbook, e.g. Air Arabia from SHJ), map only.
    The owner's Air Arabia list is added by settings migration v3 (`store.ts`) if visitedExtra is empty.
+   Map airport lookup (`lib/airports.ts`): built-in airportGeo first, then `data/worldAirports.json` (~5,200 airports
+   with scheduled service, OurAirports, public domain), lazy loaded and precached. IATA or ICAO accepted; ICAO is
+   stored as IATA when the airport has one (HSPN -> PZU).
    No ratings and no previous-airline layer on the map (owner).
    Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
