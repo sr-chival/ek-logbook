@@ -68,8 +68,13 @@ export function useStore(): State {
 let unsubs: Unsubscribe[] = [];
 const meta: Record<string, { pending: boolean; cache: boolean; loaded: boolean }> = {};
 
+/** When this device last had everything in step with the server (local clock, ms). */
+export let lastSynced = Number((() => { try { return localStorage.getItem('last-synced'); } catch { return 0; } })()) || 0;
+export function markSynced() { lastSynced = Date.now(); try { localStorage.setItem('last-synced', String(lastSynced)); } catch { /* private mode */ } emit(); }
+
 function updateMeta() {
   const v = Object.values(meta);
+  if (v.length && v.every(m => m.loaded && !m.pending && !m.cache)) markSynced();
   set({
     pending: v.some(m => m.pending),
     fromCache: v.some(m => m.cache),
@@ -98,7 +103,10 @@ function start(uid: string) {
     meta.settings = { pending: snap.metadata.hasPendingWrites, cache: snap.metadata.fromCache, loaded: true };
     state = { ...state, settings: s };
     updateMeta();
-    if (snap.exists() && (s.schemaVersion || 0) < SCHEMA_VERSION) migrate(s);
+    // read the version that is stored, not the merged default. Settings created without one predate nothing
+    // that v2 changed for this owner, so they count as v2 (v2 would reset the home card order).
+    const stored = (snap.data() as any)?.schemaVersion ?? 2;
+    if (snap.exists() && stored < SCHEMA_VERSION) migrate(s, stored);
   }, err => console.error('settings', err)));
 }
 function stop() {
@@ -118,8 +126,7 @@ if (auth) {
 /* ---------- migrations ----------
  * When the data shape changes, bump SCHEMA_VERSION and add a step here that upgrades old data in place.
  * Never delete user data in a migration. */
-function migrate(s: Settings) {
-  const v = s.schemaVersion || 0;
+function migrate(s: Settings, v: number) {
   const p: Partial<Settings> = { schemaVersion: SCHEMA_VERSION };
   // v2: redesign. New home card order (keep what was hidden), old built-in themes replaced.
   if (v < 2) {

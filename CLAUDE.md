@@ -28,6 +28,7 @@ and years, so keep the code easy to change and never break or lose existing data
   merge, so notes, tags, stars, ratings and sim lengths are never overwritten. Unchanged records are skipped.
 - Flight id = `date_flt_from_to` (+ `_2` for duplicates). Do not change ID formats: it would duplicate data.
 - Schema changes: bump `SCHEMA_VERSION` in `src/lib/store.ts` and add a migration in `migrate()`. Never delete user data.
+  Migrations read the STORED `schemaVersion` (missing = 2), never the merged default.
 - Writes are fire-and-forget (`patch`, `bulk`): never `await` a Firestore write in UI code, it hangs offline.
 
 ## EK exports

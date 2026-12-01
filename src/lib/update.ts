@@ -2,14 +2,16 @@
 // latest app version and switch to it. iOS home screen apps sometimes miss the automatic update check.
 import { disableNetwork, enableNetwork, waitForPendingWrites } from 'firebase/firestore';
 import { db } from './firebase';
+import { markSynced } from './store';
 
 export async function syncNow(): Promise<boolean> {
   if (!db || !navigator.onLine) return false;
   await disableNetwork(db);
   await enableNetwork(db);
   // resolves once everything written on this device is on the server
-  await Promise.race([waitForPendingWrites(db), new Promise(r => setTimeout(r, 8000))]);
-  return true;
+  const done = await Promise.race([waitForPendingWrites(db).then(() => true), new Promise<boolean>(r => setTimeout(() => r(false), 8000))]);
+  if (done) markSynced();
+  return done;
 }
 
 /** Returns 'updating' (page will reload), 'latest', or 'offline'. */

@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { syncNow, updateApp } from '../lib/update';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
-import { useStore, saveSettings, bulk, eraseAll, COLLS, type Coll } from '../lib/store';
+import { useStore, saveSettings, lastSynced, bulk, eraseAll, COLLS, type Coll } from '../lib/store';
 import { BUILTIN, themeVars } from '../lib/themes';
 import { hm, toMin, today } from '../lib/time';
 import { sortFlights, captainOf, others, sortByDate, simMinutes, typeName } from '../lib/stats';
@@ -107,7 +107,7 @@ export function More() {
       <Sect title="Account" />
       <Group>
         <Row k={s.settings.me?.name || 'Signed in'} s={s.user?.email} v={s.pending ? 'Syncing' : 'Synced'} />
-        <Row k={busy ? 'Syncing…' : 'Sync and update'} v={__APP_VERSION__} onClick={async () => {
+        <Row k={busy ? 'Syncing…' : 'Sync and update'} v={lastSynced ? 'Synced ' + new Date(lastSynced).toTimeString().slice(0, 5) : ''} onClick={async () => {
           if (busy) return;
           setBusy(true);
           const synced = await syncNow().catch(() => false);
@@ -115,6 +115,7 @@ export function More() {
           setBusy(false);
           toast(u === 'offline' ? 'No connection' : u === 'updating' ? 'Updating' : synced ? 'Synced. Up to date' : 'Up to date');
         }} />
+        <Row k="Version" v={__APP_VERSION__ + ' UTC'} />
         <Row k="Sign out" onClick={() => { if (confirm('Sign out on this device?')) signOut(auth!); }} />
         <Row k="Erase everything" danger onClick={erase} />
       </Group>
