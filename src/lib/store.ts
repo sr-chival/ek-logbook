@@ -10,7 +10,7 @@ import type { Flight, Sim, TrainingEvent, Pilot, Prior, Settings, RosterFlight, 
 import { DEFAULT_HOME_CARDS, DEFAULT_LIST_FIELDS } from './config';
 import { cleanName } from './importEk';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: SCHEMA_VERSION,
@@ -127,6 +127,8 @@ function migrate(s: Settings) {
     p.homeCards = DEFAULT_HOME_CARDS.map(id => (hidden.has(id) ? { id, hidden: true } : { id }));
     if (!['night', 'green', 'gold', 'light'].includes(s.theme) && !s.customThemes?.some(t => t.id === s.theme)) p.theme = 'night';
   }
+  // v3: airports from the owner's previous airline (Air Arabia, Sharjah base) for the map, unless already set
+  if (v < 3 && !s.visitedExtra?.length) p.visitedExtra = ["BAH", "DOH", "KWI", "MCT", "SLL", "OHS", "RUH", "JED", "DMM", "MED", "AHB", "TIF", "TUU", "YNB", "ELQ", "HAS", "GIZ", "AJF", "AMM", "BEY", "BGW", "BSR", "EBL", "NJF", "IKA", "SYZ", "IFN", "MHD", "LRR", "BND", "AWZ", "TBZ", "CAI", "HBE", "HMB", "KRT", "NBO", "HGA", "SAW", "TZX", "KBP", "PRG", "DME", "TBS", "GYD", "EVN", "ALA", "NQZ", "TAS", "AMD", "BLR", "MAA", "CJB", "DEL", "HYD", "JAI", "COK", "CCU", "CCJ", "BOM", "NAG", "TRV", "KHI", "LHE", "ISB", "PEW", "MUX", "LYP", "SKT", "UET", "KBL", "DAC", "CGP", "KTM", "CMB", "SHJ"];
   saveSettings(p);
 }
 

@@ -23,6 +23,7 @@ export async function updateApp(): Promise<'updating' | 'latest' | 'offline'> {
   // a new version may still be installing (the whole app is downloaded for offline use): wait for it
   for (let i = 0; i < 60 && (reg.installing || (found && !reg.waiting && !navigator.serviceWorker.controller)); i++) await new Promise(r => setTimeout(r, 250));
   const waiting = reg.waiting;
+  if (!waiting && reg.active && navigator.serviceWorker.controller && reg.active !== navigator.serviceWorker.controller) { location.reload(); return 'updating'; }
   if (!waiting) {
     // installed and already active (nothing was holding the old one): just reload into it
     if (found) { location.reload(); return 'updating'; }

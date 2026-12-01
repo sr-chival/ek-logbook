@@ -15,9 +15,10 @@ and years, so keep the code easy to change and never break or lose existing data
 - Firebase Auth (email + password only; Google sign-in breaks in iOS home screen apps) and
   Firestore with `persistentLocalCache` = full offline copy on each device, syncs automatically.
 - `vite-plugin-pwa` precaches the whole app (including the lazy `xlsx` chunk) so it opens with no signal.
-  `registerType: 'prompt'` + `components/UpdateBanner.tsx` shows "New version ready" instead of reloading mid-edit.
-  iOS sometimes misses that, so More > Account has "Sync and update" (`lib/update.ts`): reconnects Firestore, then
-  checks for a new service worker and reloads into it. Version = build time (UTC), shown on that row.
+  New versions use workbox `skipWaiting` + `clientsClaim`: they take over by themselves and are used from the next app
+  open (iOS got stuck on a waiting worker before). `components/UpdateBanner.tsx` offers a reload when one took over;
+  it never reloads by itself. More > Account "Sync and update" (`lib/update.ts`) reconnects Firestore and reloads into
+  a newer version if there is one. Version = build time (UTC), shown on that row.
 - Hosted on GitHub Pages, deployed by `.github/workflows/deploy.yml` on every push to `main`.
   Pages source must be set to "GitHub Actions".
 
@@ -106,6 +107,7 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
    airportTz, airportNames and airportGeo). Places > Map (`#/map`): offline world map (d3-geo + world-atlas land-110m),
    flat Miller projection with country borders (countries-110m, no Antarctica), same-size dots (owner), countries list.
    "Also been to" = `settings.visitedExtra` (airports outside the logbook, e.g. Air Arabia from SHJ), map only.
+   The owner's Air Arabia list is added by settings migration v3 (`store.ts`) if visitedExtra is empty.
    No ratings and no previous-airline layer on the map (owner).
    Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +

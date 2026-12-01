@@ -25,6 +25,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,json}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: 'index.html',
+        // a new version takes over by itself (used from the next app open), so iOS can never get stuck on an old one
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],
