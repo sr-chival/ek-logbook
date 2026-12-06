@@ -114,9 +114,11 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
    with scheduled service, OurAirports, public domain), lazy loaded and precached. IATA or ICAO accepted; ICAO is
    stored as IATA when the airport has one (HSPN -> PZU).
    No ratings and no previous-airline layer on the map (owner).
-   Generic facts per airport (`data/airportFacts.json`, OurAirports: ICAO, region, elevation, paved runways with
-   lengths) via `briefDefaults()` in `lib/airports.ts`: shown wherever the owner's own field is empty, never written
-   to Firestore; typing a value overrides it.
+   Generic facts per airport (`data/airportFacts.json`, OurAirports: ICAO, region with short country names (USA, UK,
+   UAE), elevation, paved runways as "09L/27R: 3,901 x 50 m") via `briefDefaults()` in `lib/airports.ts`: shown in
+   grey (`.generic`) wherever the owner's own field is empty, never written to Firestore; typing or confirming a value
+   makes it the owner's (white). Some elevations are stale (KLAX 125' vs 128' on Lido): Lido wins.
+   Sheets (`EditSheet`, the clock) render in a portal on document.body: inside a <label> row they re-triggered.
    Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
    months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the

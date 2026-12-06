@@ -285,3 +285,7 @@ textarea.bare::placeholder { color: #5a5a5f; }
 .colon { font-size: 24px; font-weight: 600; }
 .wsel { position: absolute; left: 50%; transform: translateX(-50%); top: 88px; width: 210px; height: 44px; border-radius: 10px; background: var(--card); z-index: -1; pointer-events: none; }
 .wheels { isolation: isolate; }
+
+/* generic airport facts (not checked by me) look secondary until I type my own */
+.generic, .row input.v.generic, .generic textarea.bare, .fact .fv.generic { color: var(--mute); }
+.fact .fv.generic { font-weight: 500; }

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ChevronLeft } from 'lucide-preact';
+import { createPortal } from 'preact/compat';
 
 export function go(hash: string, replace = false) {
   if (replace) location.replace(hash); else location.hash = hash;
@@ -197,7 +198,7 @@ export function TimeInput(p: { value: string; onChange: (v: string) => void }) {
   return (
     <>
       <button type="button" class="v timebtn" onClick={show}>{p.value || '--:--'}</button>
-      {open ? (
+      {open ? createPortal(
         <div class="sheet-bg" onClick={() => setOpen(false)}>
           <div class="sheet" onClick={e => e.stopPropagation()}>
             <div class="sheet-top">
@@ -212,8 +213,7 @@ export function TimeInput(p: { value: string; onChange: (v: string) => void }) {
               <div class="wsel" />
             </div>
           </div>
-        </div>
-      ) : null}
+        </div>, document.body) : null}
     </>
   );
 }
@@ -247,12 +247,13 @@ export function longPress(fn: () => void) {
 }
 
 /** Bottom sheet editor for one value. options = tap choices instead of text (Yes/No, A/B/C). */
-export function EditSheet(p: { title: string; value: string; options?: string[]; onSave: (v: string) => void; onClose: () => void }) {
+export function EditSheet(p: { title: string; value: string; options?: string[]; always?: boolean; onSave: (v: string) => void; onClose: () => void }) {
   const [v, setV] = useState(p.value);
   const ta = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { const el = ta.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, []);
-  const done = (val: string) => { if (val !== p.value) p.onSave(val); p.onClose(); };
-  return (
+  // always: save even unchanged (confirming a generic airport fact makes it my own)
+  const done = (val: string) => { if (val !== p.value || (p.always && val)) p.onSave(val); p.onClose(); };
+  return createPortal(
     <div class="sheet-bg" onClick={p.onClose}>
       <div class="sheet" onClick={e => e.stopPropagation()}>
         <div class="sheet-top">
@@ -265,6 +266,5 @@ export function EditSheet(p: { title: string; value: string; options?: string[];
           : <textarea ref={ta} rows={6} value={v} onInput={e => setV((e.target as HTMLTextAreaElement).value)} />}
         <div class="group" style={{ marginTop: '12px' }}><button class="row" onClick={() => done('')}><span class="k" style={{ color: 'var(--bad)' }}>Clear</span></button></div>
       </div>
-    </div>
-  );
+    </div>, document.body);
 }

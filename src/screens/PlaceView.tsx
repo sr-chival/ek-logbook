@@ -57,10 +57,10 @@ export function PlaceView(p: { code: string }) {
     }
     // generic facts (ICAO, region, elevation, runways) fill in wherever I haven't written my own
     const shown = b[k] || def[k] || '';
-    if (t === 'table') return <div key={k + shown.length} class="row note-row"><div class="lab">{l}</div>
+    if (t === 'table') return <div key={k + shown.length} class={'row note-row' + (b[k] ? '' : ' generic')}><div class="lab">{l}</div>
       <AutoText grow rows={1} value={shown} placeholder="Add" onSave={v => { if (v !== shown) save('briefing', k, v); }} /></div>;
     return <label key={k} class="row"><span class="k">{l}</span>
-      <input class="v" style={{ width: '55%' }} key={code + k + shown} defaultValue={shown} placeholder="Add"
+      <input class={'v' + (b[k] ? '' : ' generic')} style={{ width: '55%' }} key={code + k + shown} defaultValue={shown} placeholder="Add"
         onBlur={e => { const v = (e.target as HTMLInputElement).value.trim(); if (v !== shown) save('briefing', k, v); }} /></label>;
   };
   const toggle = (k: string) => { const n = new Set(open); n.has(k) ? n.delete(k) : n.add(k); setOpen(n); };

@@ -117,8 +117,8 @@ export function FlightEdit(p: { id: string }) {
 
       <div class="sect"><span>Times UTC</span></div>
       <div class="group">
-        <label class="row"><span class="k">Off blocks</span><TimeInput value={v.atd} onChange={t => set({ atd: t })} /></label>
-        <label class="row"><span class="k">On blocks</span><TimeInput value={v.ata} onChange={t => set({ ata: t })} /></label>
+        <div class="row"><span class="k">Off blocks</span><TimeInput value={v.atd} onChange={t => set({ atd: t })} /></div>
+        <div class="row"><span class="k">On blocks</span><TimeInput value={v.ata} onChange={t => set({ ata: t })} /></div>
         <label class="row"><span class="k">Block</span><input class="v" value={v.block} onInput={val('block')} inputMode="numeric" /></label>
         <label class="row"><span class="k">Stick</span><input class="v" value={v.stick} onInput={e => set({ stick: (e.target as HTMLInputElement).value, stickTouched: true })} inputMode="numeric" /></label>
       </div>

@@ -24,7 +24,7 @@ const shot = (p, name, full = false) => p.screenshot({ path: `${shots}/${name}.p
 const text = p => p.locator('body').innerText();
 // scrolling clock: open it, turn both wheels, Done
 async function setTime(p, label, h, m) {
-  await p.locator('label.row', { hasText: label }).locator('.timebtn').click();
+  await p.locator('.row', { hasText: label }).locator('.timebtn').click();
   const wheels = p.locator('.wheel');
   await wheels.nth(0).evaluate((el, v) => { el.scrollTop = v * 44; el.dispatchEvent(new Event('scroll')); }, h);
   await wheels.nth(1).evaluate((el, v) => { el.scrollTop = v * 44; el.dispatchEvent(new Event('scroll')); }, m);

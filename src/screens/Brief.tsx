@@ -35,7 +35,8 @@ export function Brief(p: { code: string }) {
   const [def, setDef] = useState<Record<string, string>>({});
   useEffect(() => { loadFacts().then(() => setDef(briefDefaults(code))); }, [code]);
   // my own entries win; generic facts fill the gaps
-  const b: Record<string, string> = { ...def, ...Object.fromEntries(Object.entries(pl?.briefing || {}).filter(([, v]) => v && v.trim())) };
+  const own = Object.fromEntries(Object.entries(pl?.briefing || {}).filter(([, v]) => v && v.trim())) as Record<string, string>;
+  const b: Record<string, string> = { ...def, ...own };
   const { facts: BRIEF_FACTS, sections: BRIEFING } = briefTemplate(s.settings);
   const has = (k: string) => !!b[k]?.trim();
   const facts = BRIEF_FACTS.filter(([k]) => has(k));
@@ -56,7 +57,7 @@ export function Brief(p: { code: string }) {
       {next ? <Group><div class="row"><span class="k"><FltNo flt={next.flt} light={lightMap(s.places)[fltKey(next.flt)]} /> · {next.from} → {next.to} · {day(next.date)} · {next.std}z</span></div></Group> : null}
       {facts.length ? <div class="facts">{facts.map(([k, l]) => (
         <div key={k} class="fact pressable" {...press('briefing', [k, l, BRIEF_FACTS.find(x => x[0] === k)![2]] as BriefField)}><div class="lbl">{l}</div>
-          <div class={'fv ' + (b[k] === 'Yes' ? 'yes' : b[k] === 'No' ? 'no' : '')}>{k === 'overview_category' ? 'Cat ' + b[k] : b[k]}</div></div>))}
+          <div class={'fv ' + (b[k] === 'Yes' ? 'yes' : b[k] === 'No' ? 'no' : '') + (own[k] ? '' : ' generic')}>{k === 'overview_category' ? 'Cat ' + b[k] : b[k]}</div></div>))}
       </div> : null}
       {!sections.length && !facts.length && !hotel ? <Empty>Nothing written for {code} yet</Empty> : null}
       <div class="cols brief">
@@ -73,7 +74,7 @@ export function Brief(p: { code: string }) {
         ))}
         {hotel && mode === 'arr' ? <div><Sect title="Hotel" /><Group><div class="row note-row pressable" {...press('layover', ['hotel', 'Hotel'])}><div class="btext">{hotel}</div></div></Group></div> : null}
       </div>
-      {edit ? <EditSheet title={edit.label} value={(edit.group === 'briefing' ? b : pl?.layover || {})[edit.key] || ''}
+      {edit ? <EditSheet always={edit.group === 'briefing' && !own[edit.key]} title={edit.label} value={(edit.group === 'briefing' ? b : pl?.layover || {})[edit.key] || ''}
         options={edit.type === 'yn' ? ['Yes', 'No'] : edit.type === 'abc' ? ['A', 'B', 'C'] : undefined}
         onSave={v => patch('places', code, { id: code, [edit.group]: { [edit.key]: v } })} onClose={() => setEdit(null)} /> : null}
     </Page>
