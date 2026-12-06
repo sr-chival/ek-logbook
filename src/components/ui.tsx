@@ -155,20 +155,67 @@ export function day(iso?: string) {
   return `${DOW[d.getUTCDay()]} ${d.getUTCDate()} ${MONS[d.getUTCMonth()]}${y}`;
 }
 
-/** 24 hour time as text: type 0230 or 2:30, shows 02:30. Avoids the phone's AM/PM time picker. */
-export function TimeInput(p: { value: string; onChange: (v: string) => void }) {
-  // while typing: 2315 -> 23:15. On leaving the field: 915 -> 09:15, 9 -> 09:00.
-  const typing = (raw: string) => { const d = raw.replace(/\D/g, '').slice(0, 4); return d.length <= 2 ? d : d.slice(0, 2) + ':' + d.slice(2); };
-  const finish = (raw: string) => {
-    const d = raw.replace(/\D/g, '').slice(0, 4);
-    if (!d) return '';
-    const full = d.length <= 2 ? d.padStart(2, '0') + '00' : d.padStart(4, '0');
-    return full.slice(0, 2) + ':' + full.slice(2);
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const ITEM = 44;
+
+/** One scrolling wheel (iOS style): snaps to a value, reports it when the scroll settles. */
+function Wheel(p: { count: number; value: number; onChange: (v: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const t = useRef<number>();
+  useEffect(() => { if (ref.current) ref.current.scrollTop = p.value * ITEM; }, []);
+  const onScroll = () => {
+    clearTimeout(t.current);
+    t.current = window.setTimeout(() => {
+      const el = ref.current; if (!el) return;
+      const i = Math.max(0, Math.min(p.count - 1, Math.round(el.scrollTop / ITEM)));
+      p.onChange(i);
+    }, 80);
   };
-  const valid = (t: string) => { const m = t.match(/^(\d{2}):(\d{2})$/); return !!m && +m[1] < 24 && +m[2] < 60; };
-  return <input class="v" inputMode="numeric" placeholder="--:--" value={p.value} maxLength={5}
-    onInput={e => { const el = e.target as HTMLInputElement; const t = typing(el.value); el.value = t; if (valid(t)) p.onChange(t); }}
-    onBlur={e => { const el = e.target as HTMLInputElement; const t = finish(el.value); if (valid(t) || t === '') { el.value = t; p.onChange(t); } else el.value = p.value; }} />;
+  return (
+    <div class="wheel" ref={ref} onScroll={onScroll}>
+      <div style={{ height: ITEM * 2 + 'px' }} />
+      {Array.from({ length: p.count }, (_, i) => (
+        <div key={i} class={'wi' + (i === p.value ? ' on' : '')} onClick={() => { ref.current!.scrollTo({ top: i * ITEM, behavior: 'smooth' }); }}>{pad2(i)}</div>
+      ))}
+      <div style={{ height: ITEM * 2 + 'px' }} />
+    </div>
+  );
+}
+
+/** 24 hour time (UTC). Tap to open a scrolling clock; Now sets the current UTC time. */
+export function TimeInput(p: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [hh, mm] = (p.value || '').split(':').map(Number);
+  const [h, setH] = useState(0), [m, setM] = useState(0);
+  const show = () => {
+    const now = new Date();
+    setH(Number.isFinite(hh) ? hh : now.getUTCHours());
+    setM(Number.isFinite(mm) ? mm : now.getUTCMinutes());
+    setOpen(true);
+  };
+  const done = (hv = h, mv = m) => { p.onChange(`${pad2(hv)}:${pad2(mv)}`); setOpen(false); };
+  return (
+    <>
+      <button type="button" class="v timebtn" onClick={show}>{p.value || '--:--'}</button>
+      {open ? (
+        <div class="sheet-bg" onClick={() => setOpen(false)}>
+          <div class="sheet" onClick={e => e.stopPropagation()}>
+            <div class="sheet-top">
+              <button class="link" onClick={() => { const n = new Date(); done(n.getUTCHours(), n.getUTCMinutes()); }}>Now</button>
+              <b>{pad2(h)}:{pad2(m)}z</b>
+              <button class="link" style={{ fontWeight: 600 }} onClick={() => done()}>Done</button>
+            </div>
+            <div class="wheels">
+              <Wheel count={24} value={h} onChange={setH} />
+              <span class="colon">:</span>
+              <Wheel count={60} value={m} onChange={setM} />
+              <div class="wsel" />
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 /** Green / amber / red picker. Tap the selected one again to clear. */

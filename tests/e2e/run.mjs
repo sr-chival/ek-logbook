@@ -22,6 +22,15 @@ const A = await phone.newPage(), B = await ipad.newPage();
 for (const [n, p] of [['phone', A], ['ipad', B]]) p.on('pageerror', e => { console.log(`[${n}] pageerror`, e.message); failures++; });
 const shot = (p, name, full = false) => p.screenshot({ path: `${shots}/${name}.png`, fullPage: full });
 const text = p => p.locator('body').innerText();
+// scrolling clock: open it, turn both wheels, Done
+async function setTime(p, label, h, m) {
+  await p.locator('label.row', { hasText: label }).locator('.timebtn').click();
+  const wheels = p.locator('.wheel');
+  await wheels.nth(0).evaluate((el, v) => { el.scrollTop = v * 44; el.dispatchEvent(new Event('scroll')); }, h);
+  await wheels.nth(1).evaluate((el, v) => { el.scrollTop = v * 44; el.dispatchEvent(new Event('scroll')); }, m);
+  await p.waitForTimeout(300);
+  await p.locator('.sheet .link', { hasText: 'Done' }).click();
+}
 const waitText = (p, t, timeout = 15000) => p.getByText(t, { exact: false }).first().waitFor({ timeout });
 
 // ---- device A: create account, import
@@ -135,7 +144,7 @@ await A.goto(URL + '#/flights'); await A.waitForTimeout(600);
 await shot(A, 'phone-flights-roster');
 await A.locator('main button.row').first().click(); await A.waitForTimeout(500);
 await A.locator('.row .seg').first().getByText('Aug').click();
-await A.locator('label.row', { hasText: 'Off blocks' }).locator('input').fill('0230'); await A.locator('label.row', { hasText: 'On blocks' }).locator('input').fill('1610');
+await setTime(A, 'Off blocks', 2, 30); await setTime(A, 'On blocks', 16, 10);
 await A.locator('.crewname').nth(0).fill('Test Captain');
 await A.getByText('Add pilot').click(); await A.locator('.crewname').nth(1).fill('Other Captain');
 await A.getByText('Add pilot').click(); await A.locator('.crewname').nth(2).fill('Other FO');

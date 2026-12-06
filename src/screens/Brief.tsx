@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { loadFacts, briefDefaults } from '../lib/airports';
 import { useStore, patch } from '../lib/store';
 import { briefTemplate, BRIEF_ORDER, type BriefField } from '../lib/config';
 import { lightMap, fltKey } from '../lib/fltRating';
@@ -31,7 +32,10 @@ export function Brief(p: { code: string }) {
   const mode: 'arr' | 'dep' = m === 'dep' ? 'dep' : 'arr';
   const next = mode === 'dep' ? nextDep : nextArr;
   const pl = s.places[code];
-  const b = pl?.briefing || {};
+  const [def, setDef] = useState<Record<string, string>>({});
+  useEffect(() => { loadFacts().then(() => setDef(briefDefaults(code))); }, [code]);
+  // my own entries win; generic facts fill the gaps
+  const b: Record<string, string> = { ...def, ...Object.fromEntries(Object.entries(pl?.briefing || {}).filter(([, v]) => v && v.trim())) };
   const { facts: BRIEF_FACTS, sections: BRIEFING } = briefTemplate(s.settings);
   const has = (k: string) => !!b[k]?.trim();
   const facts = BRIEF_FACTS.filter(([k]) => has(k));

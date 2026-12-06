@@ -50,7 +50,8 @@ and years, so keep the code easy to change and never break or lose existing data
   previews are hidden in lists too (`lib/privacy.ts`).
 - Crew complement (`crewType()`): 4+ pilots = ULR, 3 = 3 pilot, 2 = turnaround (out and back, under 6 h on the ground)
   or layover. Shown as a pill on the flight list and as filters.
-- All times 24 hour: use `TimeInput` (text), never `<input type=time>` (iPhone shows AM/PM).
+- All times 24 hour: use `TimeInput` (a scrolling hour/minute clock in a sheet, with Now = current UTC), never
+  `<input type=time>` (iPhone shows AM/PM).
 - Pilot nationality: ISO code in `pilot.nat`, picked from `data/countries.json` (`lib/countries.ts`), shown as flag + name. Pilot sorts include Nationality and Staff no.
 - Pilots can be added without flying together (Pilots > Add). Instructor titles: TRI TRE SFI SFE LTC STC (`gradeLabel()` maps EK codes).
 - Reg field starts as A6E.
@@ -113,6 +114,9 @@ Planned flights show at the top of Flights with "Log"; Home shows month block ac
    with scheduled service, OurAirports, public domain), lazy loaded and precached. IATA or ICAO accepted; ICAO is
    stored as IATA when the airport has one (HSPN -> PZU).
    No ratings and no previous-airline layer on the map (owner).
+   Generic facts per airport (`data/airportFacts.json`, OurAirports: ICAO, region, elevation, paved runways with
+   lengths) via `briefDefaults()` in `lib/airports.ts`: shown wherever the owner's own field is empty, never written
+   to Firestore; typing a value overrides it.
    Training moved under More.
 3. Done: expiry tracker (`expiries` collection, `lib/expiry.ts`, More > Expiries, Home card). Fixed date or last done +
    months; last done can follow the latest EBT/LPC sim or line check from the training record. Amber inside the

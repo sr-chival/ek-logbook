@@ -37,7 +37,7 @@ export const PLACE_FIELDS = {
 export type BriefField = [key: string, label: string, type?: 'text' | 'rt' | 'table' | 'yn' | 'abc', hint?: string];
 export const BRIEF_FACTS: BriefField[] = [
   ['overview_category', 'Category', 'abc'], ['fact_icao', 'ICAO'], ['fact_region', 'Region'], ['fact_elev', 'Elevation'],
-  ['fact_msa', 'MSA'], ['fact_bestapp', 'Best approach'], ['overview_runways', 'Runways'], ['fact_gates', 'Gates'],
+  ['fact_msa', 'MSA'], ['fact_bestapp', 'Best approach'], ['overview_runways', 'Runways', 'table'], ['fact_gates', 'Gates'],
   ['fact_brakecool', 'Brake cooling', 'yn'], ['fact_reti', 'RETI', 'yn'], ['fact_reto', 'RETO', 'yn'],
   ['fact_gha', 'Handling and frequency'], ['fact_company', 'Company call'], ['overview_hours', 'Curfew and hours'],
 ];

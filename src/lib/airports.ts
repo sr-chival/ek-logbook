@@ -32,3 +32,18 @@ export function airport(raw: string): AirportInfo | undefined {
   if (geo[code]) return { code, lat: geo[code][0], lon: geo[code][1], country: geo[code][2], city: names[code] || code };
   return { code, lat: r[0], lon: r[1], country: r[2], city: r[4] || code };
 }
+
+/** Generic facts for an airport (OurAirports, public domain): shown wherever my own entry is empty. */
+let facts: Record<string, [region: string, elev: string, runways: string]> | null = null;
+export async function loadFacts() {
+  await loadWorld();
+  if (!facts) facts = (await import('../data/airportFacts.json')).default as any;
+}
+export function briefDefaults(code: string): Record<string, string> {
+  if (!world || !facts) return {};
+  const c = code.toUpperCase();
+  const icao = c.length === 4 ? c : byIata[c];
+  const f = icao ? facts[icao] : undefined;
+  if (!icao || !f) return {};
+  return { fact_icao: icao, fact_region: f[0], fact_elev: f[1], overview_runways: f[2] };
+}

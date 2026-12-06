@@ -273,3 +273,15 @@ textarea.bare::placeholder { color: #5a5a5f; }
 .map .dot.on { fill: var(--text); }
 .map .base { fill: none; stroke: var(--acc); stroke-width: 2.5; }
 .map .maplabel { fill: var(--text); font-size: 22px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--card); stroke-width: 5px; }
+
+/* scrolling clock */
+.timebtn { background: none; border: 0; color: var(--text); font-weight: 600; font-size: 17px; padding: 0; cursor: pointer; text-align: right; }
+.wheels { position: relative; display: flex; justify-content: center; align-items: center; gap: 4px; height: 220px; }
+.wheel { height: 220px; width: 90px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.wheel::-webkit-scrollbar { display: none; }
+.wi { height: 44px; line-height: 44px; text-align: center; font-size: 24px; color: var(--mute); scroll-snap-align: center; font-variant-numeric: tabular-nums; }
+.wi.on { color: var(--text); font-weight: 600; }
+.colon { font-size: 24px; font-weight: 600; }
+.wsel { position: absolute; left: 50%; transform: translateX(-50%); top: 88px; width: 210px; height: 44px; border-radius: 10px; background: var(--card); z-index: -1; pointer-events: none; }
+.wheels { isolation: isolate; }

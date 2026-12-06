@@ -1,6 +1,7 @@
 import { useStore, patch } from '../lib/store';
 import { buildTrips } from '../lib/trips';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { loadFacts, briefDefaults } from '../lib/airports';
 import { ChevronDown, ChevronUp } from 'lucide-preact';
 import { PLACE_FIELDS, briefTemplate, type BriefField } from '../lib/config';
 import { addBriefField } from '../lib/briefTemplate';
@@ -44,6 +45,8 @@ export function PlaceView(p: { code: string }) {
   const b = pl?.briefing || {};
   const { facts: BRIEF_FACTS, sections: BRIEFING } = briefTemplate(s.settings);
   const [adding, setAdding] = useState<string | null>(null);
+  const [def, setDef] = useState<Record<string, string>>({});
+  useEffect(() => { loadFacts().then(() => setDef(briefDefaults(code))); }, [code]);
   const addRow = (sec: string) => <Row key="add" left={<Plus size={20} class="acc" />} k={<span class="acc">Add field</span>} onClick={() => setAdding(sec)} />;
   // facts: short one-line values, Yes/No and Cat A/B/C as segmented controls
   const fact = ([k, l, t]: BriefField) => {
@@ -52,9 +55,13 @@ export function PlaceView(p: { code: string }) {
       return <div key={k} class="row"><span class="k">{l}</span><div class="seg">{opts.map(o =>
         <button key={o} class={b[k] === o ? 'on' : ''} onClick={() => save('briefing', k, b[k] === o ? '' : o)}>{o}</button>)}</div></div>;
     }
+    // generic facts (ICAO, region, elevation, runways) fill in wherever I haven't written my own
+    const shown = b[k] || def[k] || '';
+    if (t === 'table') return <div key={k + shown.length} class="row note-row"><div class="lab">{l}</div>
+      <AutoText grow rows={1} value={shown} placeholder="Add" onSave={v => { if (v !== shown) save('briefing', k, v); }} /></div>;
     return <label key={k} class="row"><span class="k">{l}</span>
-      <input class="v" style={{ width: '55%' }} key={code + k} defaultValue={b[k] || ''} placeholder="Add"
-        onBlur={e => { const v = (e.target as HTMLInputElement).value.trim(); if (v !== (b[k] || '')) save('briefing', k, v); }} /></label>;
+      <input class="v" style={{ width: '55%' }} key={code + k + shown} defaultValue={shown} placeholder="Add"
+        onBlur={e => { const v = (e.target as HTMLInputElement).value.trim(); if (v !== shown) save('briefing', k, v); }} /></label>;
   };
   const toggle = (k: string) => { const n = new Set(open); n.has(k) ? n.delete(k) : n.add(k); setOpen(n); };
   return (
